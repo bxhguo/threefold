@@ -161,11 +161,7 @@ export function MoveList({ game, review, side, ply, go }: Shared) {
         key={index}
         className={judged && judged.color === side && isError(judged) ? "mine" : undefined}
         aria-current={index + 1 === ply}
-        onClick={() => {
-          go(index + 1);
-          // On a phone the list is far below the board, so bring the board back.
-          scrollTo(0, 0);
-        }}
+        onClick={() => go(index + 1)}
       >
         {judged && <Mark id={markOf(judged)} />}
         {move.san}

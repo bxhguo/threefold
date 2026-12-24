@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Engine speed check</title>
+<style>body { font: 17px/1.5 system-ui, sans-serif; margin: 2rem 1rem } pre { font-size: 17px; white-space: pre-wrap }</style>
+<h1>How fast is the engine in this browser?</h1>
+<p>Runs one fixed search to depth 13. It should take well under a second.</p>
+<pre id="out">Starting...</pre>
+<script>
+  // A plain script, so nothing but the browser and the engine is being timed.
+  const out = document.querySelector("#out");
+  const worker = new Worker("/stockfish-19-lite-single.js");
+  let started, last = "";
+  worker.onerror = (e) => (out.textContent = "FAIL " + e.message);
+  worker.onmessage = ({ data }) => {
+    if (data === "uciok") worker.postMessage("isready");
+    if (data === "readyok") {
+      started = performance.now();
+      worker.postMessage("position startpos moves e2e4 e7e5 g1f3 b8c6 f1c4");
+      worker.postMessage("go depth 13");
+    }
+    if (/^info depth .* nodes /.test(data)) last = data;
+    if (/^bestmove/.test(data)) {
+      const ms = performance.now() - started;
+      const nodes = Number(/ nodes (\d+)/.exec(last)?.[1]);
+      out.textContent = `DONE ${(ms / 1000).toFixed(2)} s\n${nodes} positions, ${Math.round(nodes / ms)} thousand a second\n${location.origin}\nsecure page: ${isSecureContext}`;
+    }
+  };
+  worker.postMessage("uci");
+</script>
+</html>

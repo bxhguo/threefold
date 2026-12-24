@@ -10,8 +10,7 @@
         "--",
         "--port",
         "5173",
-        "--strictPort",
-        "--host"
+        "--strictPort"
       ],
       "port": 5173
     },
@@ -29,6 +28,16 @@
         "--strictPort"
       ],
       "port": 4173
+    },
+    {
+      "name": "threefold-phone",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "phone"
+      ],
+      "port": 5174,
+      "url": "https://localhost:5174"
     }
   ]
 }
