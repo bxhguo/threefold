@@ -6,9 +6,16 @@ export interface Game {
   startFen?: string;
   first: Color;
   moves: Move[];
+  /** Seconds the mover had left after each move, where the PGN says. */
+  clocks: (number | null)[];
 }
 
 export const uci = (move: Move) => move.from + move.to + (move.promotion ?? "");
+
+function readClock(comment: string | undefined): number | null {
+  const clock = comment?.match(/%clk (\d+):(\d+):([\d.]+)/);
+  return clock ? Number(clock[1]) * 3600 + Number(clock[2]) * 60 + Number(clock[3]) : null;
+}
 
 /** Reads one game. Throws if the PGN is invalid. */
 export function parseGame(pgn: string): Game {
@@ -17,7 +24,9 @@ export function parseGame(pgn: string): Game {
   const headers = chess.getHeaders();
   const moves = chess.history({ verbose: true });
   const startFen = headers.SetUp === "1" ? headers.FEN : undefined;
-  return { headers, startFen, first: moves[0]?.color ?? "w", moves };
+  const comments = new Map(chess.getComments().map((c) => [c.fen, c.comment]));
+  const clocks = moves.map((move) => readClock(comments.get(move.after)));
+  return { headers, startFen, first: moves[0]?.color ?? "w", moves, clocks };
 }
 
 const UUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/i;

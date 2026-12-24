@@ -1,0 +1,162 @@
+:root {
+  --ground: #eceef6; --sheet: #fff; --ink: #1f2350; --ink2: #565c84; --rule: #d6daea;
+  --canary: #ffe07a; --pink: #fdeaf0; --light: #e8eaf3; --dark: #a6afd0; --good: #2b8a57; --focus: #2c62d6;
+}
+* { box-sizing: border-box; margin: 0 }
+html { -webkit-text-size-adjust: 100% }
+body { background: var(--ground); color: var(--ink); font: 400 15px/1.45 "Archivo Variable", system-ui, sans-serif; font-variant-numeric: tabular-nums }
+button, textarea, input { font: inherit; color: inherit }
+button { cursor: pointer; touch-action: manipulation; background: none; border: 0; padding: 0 }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+[hidden] { display: none !important }
+
+.top { display: flex; align-items: center; gap: 20px; height: 52px; padding: 0 20px }
+.logo { display: flex; align-items: center; gap: 9px; font-size: 19px; font-weight: 750; font-stretch: 112%; letter-spacing: -.01em }
+.logo svg { width: 27px; height: 27px }
+.about { color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 }
+.btn { border: 1.5px solid var(--ink); border-radius: 6px; padding: 6px 13px; font-weight: 600; background: var(--sheet); white-space: nowrap }
+.btn:hover { background: var(--light) }
+.btn.main { background: var(--ink); color: #fff }
+.btn.main:hover { background: #333974 }
+
+/* Review */
+.review { --b: min(calc(100dvh - 200px), 50vw); display: grid; grid-template-columns: calc(var(--b) + 30px) minmax(0, 1fr); gap: 20px; padding: 0 20px 16px; align-items: stretch }
+.player { display: flex; align-items: center; gap: 9px; height: 38px; padding-left: 30px; font-weight: 600 }
+.player .side { width: 13px; height: 13px; border-radius: 3px; border: 2px solid var(--ink) }
+.player .side.b { background: var(--ink) } .player .side.w { background: #fff }
+.player small { color: var(--ink2); font-size: 14px; font-weight: 400 }
+.player time { margin-left: auto; padding: 1px 8px; border-radius: 4px; background: var(--sheet); font-weight: 600 }
+.player time.low { background: var(--pink); color: #a81c40 }
+.play { display: grid; grid-template-columns: 22px var(--b); gap: 8px }
+.bar { position: relative; background: var(--ink); border: 1.5px solid var(--ink); border-radius: 4px; overflow: hidden }
+.bar i { position: absolute; inset-inline: 0; background: #fff; transition: height .25s }
+.bar span { position: absolute; inset-inline: 0; text-align: center; font-size: 11px; font-weight: 650; font-stretch: 85% }
+.board { position: relative; width: var(--b); height: var(--b); border-radius: 4px; overflow: hidden; user-select: none }
+.pc { width: 100%; height: 100%; display: block }
+.overlay .halo { fill: #fff }
+.overlay { position: absolute; inset: 0; z-index: 4; pointer-events: none; width: 100%; height: 100% }
+.controls { display: flex; gap: 6px; align-items: center; padding: 10px 0 0 30px }
+.controls .ic { width: 42px; height: 40px; display: grid; place-items: center; border-radius: 6px; background: var(--sheet) }
+.controls .ic:hover { background: #fff; box-shadow: inset 0 0 0 1.5px var(--ink) }
+.controls .ic:disabled { opacity: .35; pointer-events: none }
+.ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+.controls .btn { margin-left: auto; height: 40px; display: flex; align-items: center; gap: 8px }
+.controls .btn span { font-weight: 400; opacity: .8 }
+
+.sheet { background: var(--sheet); border-radius: 8px; display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-height: 0; height: calc(var(--b) + 126px); overflow: hidden }
+.graph { position: relative; height: 104px; background: var(--ink); cursor: pointer; touch-action: pan-y }
+.graph svg.area { position: absolute; inset: 0; width: 100%; height: 100% }
+.graph .cur { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--canary) }
+.graph .dot { position: absolute; transform: translate(-50%, -50%); padding: 2px; background: #fff; border-radius: 50%; font-size: 13px }
+.graph .cap { position: absolute; left: 10px; font-size: 12px; font-weight: 600; pointer-events: none }
+.graph .cap.b { top: 6px; color: #fff } .graph .cap.w { bottom: 6px; color: var(--ink) }
+
+.card { padding: 14px 18px 15px; border-bottom: 1.5px solid var(--rule); min-height: 174px }
+.card.bad { background: var(--pink) }
+.card h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; font-size: 22px; line-height: 1.2; font-weight: 700 }
+.card h2 .mark { width: 28px; height: 28px }
+.card h2 span { font-weight: 500; white-space: nowrap }
+.card .chance { margin-left: auto; font-size: 15px; font-weight: 400; color: var(--ink2); white-space: nowrap }
+.card .chance b { color: var(--ink); font-weight: 700 }
+.card p { margin-top: 7px; max-width: 84ch }
+.card dl { margin-top: 9px; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px }
+.card dt { color: var(--ink2) }
+.card dd { margin: 0; font-weight: 500 }
+.card dd b { font-weight: 750 } .card dd.better b { color: #1d6f43 }
+
+.lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 42%); min-height: 0 }
+.moves { overflow-y: auto; border-right: 1.5px solid var(--rule); scrollbar-width: thin }
+.moves ol { list-style: none; padding: 0 }
+.moves li { display: grid; grid-template-columns: 40px 1fr 1fr; border-bottom: 1px solid var(--rule) }
+.moves li > i { font-style: normal; color: var(--ink2); padding: 5px 0 5px 14px; font-size: 14px }
+.moves button { display: flex; align-items: center; gap: 7px; padding: 4px 9px; text-align: left; font-weight: 500; min-height: 31px; width: 100% }
+.moves button .mark { width: 17px; height: 17px }
+.moves button:hover { background: var(--light) }
+.moves .mine { background: var(--pink) }
+.moves button[aria-current=true] { background: var(--canary); font-weight: 700 }
+
+.sum { overflow-y: auto; padding: 12px 16px; scrollbar-width: thin }
+.sum .acc { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.sum .acc div { font-size: 13px; color: var(--ink2); min-width: 0; overflow: hidden; text-overflow: ellipsis }
+.sum .acc b { display: block; font-size: 32px; line-height: 1.05; font-weight: 720; color: var(--ink); letter-spacing: -.02em }
+.sum .state { margin: 6px 0 9px; font-size: 13px; color: var(--ink2) }
+.sum .state:empty { margin: 8px 0 0 }
+.sum table { width: 100%; border-collapse: collapse; font-size: 14px }
+.sum th { font-weight: 400; text-align: left } .sum thead th { font-size: 12.5px; color: var(--ink2); padding-bottom: 3px }
+.sum tr > :not(:first-child) { text-align: right; width: 54px }
+.sum tbody tr { border-top: 1px solid var(--rule) }
+.sum tbody th { display: flex; align-items: center; gap: 8px; padding: 1.5px 0 }
+.sum tbody .mark { width: 16px; height: 16px }
+.sum td { font-weight: 600 } .sum td.zero { font-weight: 400; color: #8a90b3 }
+
+/* Getting a game in */
+.enter { max-width: 720px; margin: 3vh auto 40px; padding: 0 20px }
+.enter h1 { font-size: 34px; line-height: 1.1; font-weight: 740; font-stretch: 108%; letter-spacing: -.02em }
+.enter > p { margin-top: 8px; color: var(--ink2); max-width: 58ch }
+.enter .box { margin-top: 20px; background: var(--sheet); border-radius: 8px; padding: 18px }
+.enter label { display: block; font-weight: 600; margin-bottom: 6px }
+.enter textarea { width: 100%; height: 170px; padding: 11px 13px; border: 1.5px solid var(--ink2); border-radius: 6px; resize: vertical; background: #fff; font-size: 15px }
+.enter .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px }
+.enter .row small { color: var(--ink2); font-size: 14px }
+.names { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.names span { display: inline-flex; gap: 8px; padding: 5px 7px 5px 11px; background: var(--light); border-radius: 5px; font-weight: 500 }
+.names input { flex: 1; min-width: 150px; padding: 6px 10px; border: 1.5px solid var(--ink2); border-radius: 6px }
+.list { margin-top: 20px; background: var(--sheet); border-radius: 8px; overflow: hidden }
+.list button { display: grid; grid-template-columns: 62px 1fr auto; gap: 3px 14px; width: 100%; text-align: left; padding: 11px 18px; border-bottom: 1px solid var(--rule); align-items: center }
+.list button:hover { background: var(--light) }
+.list b { font-weight: 650 } .list small { color: var(--ink2); font-size: 14px }
+.res { font-weight: 650; padding: 2px 0; text-align: center; border-radius: 4px; border: 1.5px solid var(--ink) }
+.res.won { background: var(--ink); color: #fff } .res.draw { border-style: dashed }
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px }
+.sides button { background: var(--sheet); border-radius: 8px; padding: 18px; display: flex; align-items: center; gap: 14px; text-align: left; border: 1.5px solid transparent }
+.sides button:hover { border-color: var(--ink) }
+.sides i { width: 64px; height: 64px; background: var(--dark); border-radius: 6px; flex: none }
+.sides b { display: block; font-size: 17px; font-weight: 650 }
+
+.wp .b { fill: #fff; stroke: #1f2350; stroke-width: 4; stroke-linejoin: round }
+.wp .d { fill: none; stroke: #1f2350; stroke-width: 3.5; stroke-linecap: round }
+.wp .e { fill: #1f2350 }
+.bp .b { fill: #1f2350; stroke: #1f2350; stroke-width: 4; stroke-linejoin: round }
+.bp .d { fill: none; stroke: #aeb6dc; stroke-width: 3; stroke-linecap: round }
+.bp .e { fill: #aeb6dc }
+.glyph { fill: var(--c) }
+.mark { width: 1.25em; height: 1.25em; display: block; flex: none }
+.glyph .t { fill: #fff; font: 800 11.5px/1 "Archivo Variable", system-ui, sans-serif; text-anchor: middle; letter-spacing: -.5px }
+.glyph .s { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+.glyph .f { fill: #fff }
+.glyph .hollow { fill: none; stroke: var(--c); stroke-width: 2.6 }
+.m-good .f { fill: var(--c) }
+.m-brilliant { --c: #0a8a94 } .m-great { --c: #2c62d6 }
+.m-best { --c: #2b8a57 } .m-excellent { --c: #4f9a6c } .m-good { --c: #6f9a7e }
+.m-book { --c: #7f73a8 } .m-forced { --c: #7c83a0 }
+.m-inaccuracy { --c: #b98500 } .m-mistake { --c: #d5641c } .m-blunder { --c: #c4234c } .m-miss { --c: #a3348f }
+
+.working { margin-top: 12px; max-width: 420px }
+progress { display: block; width: 100%; height: 6px; margin-top: 8px; appearance: none; border: 0; background: var(--rule); border-radius: 3px; overflow: hidden }
+progress::-webkit-progress-bar { background: var(--rule) } progress::-webkit-progress-value { background: var(--ink) } progress::-moz-progress-bar { background: var(--ink) }
+.problem { margin-top: 12px; padding: 9px 13px; border-radius: 6px; background: var(--pink); font-weight: 500 }
+.btn:disabled { opacity: .45; pointer-events: none }
+.card .btn { margin-top: 12px }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+@media (max-width: 860px) {
+  body { font-size: 16px }
+  .top { height: 48px; padding: 0 12px } .about { visibility: hidden }
+  .review { --b: min(calc(100vw - 14px), calc(100dvh - 150px)); display: flex; flex-direction: column; gap: 0; padding: 0 0 76px }
+  .player { height: 36px; padding: 0 10px 0 14px }
+  .play { grid-template-columns: 9px var(--b); gap: 3px; padding-left: 2px; justify-content: center }
+  .enter textarea { font-size: 16px }
+  .bar { border-width: 0; border-radius: 0 } .bar span { display: none }
+  .board { border-radius: 0 }
+  .card .chance { margin-left: 0; flex-basis: 100% }
+  .controls { position: fixed; z-index: 9; bottom: 0; inset-inline: 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: var(--ground); border-top: 1.5px solid var(--rule) }
+  .controls .ic { width: 46px; height: 46px } .controls .btn { height: 46px; padding: 0 14px } .controls .far { display: none }
+  .sheet { display: flex; flex-direction: column; border-radius: 0; height: auto; overflow: visible }
+  .card { order: -1; min-height: 172px; padding: 12px 14px } .card h2 { font-size: 20px; flex-wrap: wrap } .card h2 .mark { width: 25px; height: 25px }
+  .lower { display: flex; flex-direction: column-reverse }
+  .moves { border-right: 0; overflow: visible; border-top: 1.5px solid var(--rule) } .moves button { min-height: 42px } .moves li > i { padding-top: 10px }
+  .sum { padding: 16px 14px } .sum .acc b { font-size: 38px } .sum table { font-size: 16px } .sum tbody th { padding: 5px 0 } .sum tbody .mark { width: 19px; height: 19px }
+  .enter { padding: 0 14px } .enter h1 { font-size: 28px } .sides { grid-template-columns: 1fr }
+  .btn { min-height: 40px }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }

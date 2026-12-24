@@ -4,13 +4,30 @@
     {
       "name": "threefold-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--", "--port", "5173", "--strictPort"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5173",
+        "--strictPort",
+        "--host"
+      ],
       "port": 5173
     },
     {
       "name": "threefold-subfolder",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "preview", "--", "--base", "/threefold/", "--port", "4173", "--strictPort"],
+      "runtimeArgs": [
+        "run",
+        "preview",
+        "--",
+        "--base",
+        "/threefold/",
+        "--port",
+        "4173",
+        "--strictPort"
+      ],
       "port": 4173
     }
   ]

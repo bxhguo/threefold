@@ -1,0 +1,244 @@
+import type { Color } from "chess.js";
+import { type MouseEvent, useEffect, useRef } from "react";
+import type { GameReview, MoveReview } from "../analysis/analyze.ts";
+import type { Game } from "../analysis/game.ts";
+import { deservesBetterMove, reasonFor, sanLine } from "../analysis/reasons.ts";
+import { Mark, markIds, markName } from "./art.tsx";
+import type { ReviewState } from "./useReview.ts";
+import { isError, markOf, moveNumber, verdict } from "./words.ts";
+
+/** Half-moves shown from each engine line. */
+const LINE_LENGTH = 5;
+
+interface Shared {
+  game: Game;
+  review: GameReview | null;
+  side: Color | null;
+  /** Half-moves played so far. */
+  ply: number;
+  go: (ply: number) => void;
+}
+
+/** @param errors the positions right after each mistake worth marking */
+export function Graph({ game, review, ply, go, errors }: Shared & { errors: number[] }) {
+  const total = game.moves.length;
+  const jump = (event: MouseEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    go(Math.round(((event.clientX - box.left) / box.width) * total));
+  };
+  const points = (review?.whiteWin ?? [50, 50]).map((white, i, all) => `${(i / (all.length - 1)) * 1000} ${100 - white}`);
+  return (
+    <div className="graph" onClick={jump} title="Click to jump to a move">
+      <svg className="area" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="#fff" d={`M0 100L${points.join("L")}L1000 100z`} />
+        <path d="M0 50H1000" stroke="#8088b5" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <span className="cap b">Black winning</span>
+      <span className="cap w">White winning</span>
+      <i className="cur" style={{ left: `${(ply / total) * 100}%` }} />
+      {review &&
+        errors.map((p) => (
+          <span key={p} className="dot" style={{ left: `${(p / total) * 100}%`, top: `${Math.min(88, Math.max(12, 100 - review.whiteWin[p]!))}%` }}>
+            <Mark id={markOf(review.moves[p - 1]!)} />
+          </span>
+        ))}
+    </div>
+  );
+}
+
+function LineText({ sans, ply, first, strong }: { sans: string[]; ply: number; first: Color; strong?: boolean }) {
+  return sans.map((san, i) => {
+    const number = moveNumber(ply + i, first);
+    return (
+      <span key={i}>
+        {(i === 0 || !number.endsWith("...")) && `${number} `}
+        {i === 0 && strong ? <b>{san}</b> : san}{" "}
+      </span>
+    );
+  });
+}
+
+export function MoveCard({ game, review, side, ply, state, retry, errors }: Shared & { state: ReviewState; retry: () => void; errors: number[] }) {
+  const move = game.moves[ply - 1];
+  const judged = review?.moves[ply - 1];
+
+  if (state.stage === "failed" && !review) {
+    return (
+      <div className="card">
+        <h2>The engine stopped</h2>
+        <p>{state.problem}</p>
+        <button className="btn" onClick={retry}>Try again</button>
+      </div>
+    );
+  }
+  if (!review) {
+    return (
+      <div className="card">
+        <h2>{move ? `${moveNumber(ply - 1, game.first)} ${move.san}` : "Reading the game"}</h2>
+        <div className="working">
+          Taking a quick look, move {state.done} of {game.moves.length}.
+          <progress max={game.moves.length} value={state.done} />
+        </div>
+      </div>
+    );
+  }
+  if (!move || !judged) {
+    return (
+      <div className="card" aria-live="polite">
+        <h2>Start of the game</h2>
+        <p>{errors.length ? "Step through the moves, or jump to the first mistake." : "Step through the moves. There are no mistakes to jump to."}</p>
+      </div>
+    );
+  }
+  return <Verdict game={game} review={review} judged={judged} side={side} />;
+}
+
+function Verdict({ game, review, judged, side }: { game: Game; review: GameReview; judged: MoveReview; side: Color | null }) {
+  const { ply, color } = judged;
+  const move = game.moves[ply]!;
+  const mark = markOf(judged);
+  const mine = color === side;
+  const player = (color === "w" ? game.headers.White : game.headers.Black) || (color === "w" ? "White" : "Black");
+  const reason = reasonFor(move, judged, mine ? "your" : side ? "their" : "the");
+  const [before, after] = [Math.round(judged.winBefore), Math.round(judged.winAfter)];
+  const number = moveNumber(ply, game.first);
+  const reply = sanLine(move.before, judged.played.pv, LINE_LENGTH).slice(1);
+
+  return (
+    <div className={`card${mine && isError(judged) ? " bad" : ""}`} aria-live="polite">
+      <h2>
+        <Mark id={mark} named={false} />
+        {number}{number.endsWith("...") ? "" : " "}{judged.san} <span>{verdict[mark]}</span>
+        <span className="chance">
+          {mine ? "Your" : `${player}'s`} win chance <b>{before}%</b>
+          {after !== before && <> to <b>{after}%</b></>}
+        </span>
+      </h2>
+      {mark === "miss" && (
+        <p>
+          {mine ? "Your opponent" : side ? "You" : "The other side"} had just slipped, and this gave the chance back. It counts as a {judged.grade}.
+        </p>
+      )}
+      {mark === "book" && review.opening.name && <p>{review.opening.name}</p>}
+      {mark === "great" && <p>The only move that keeps {mine ? "your" : "their"} position.</p>}
+      {reason && <p>{reason}</p>}
+      {deservesBetterMove(judged) && (
+        <dl>
+          <dt>Better</dt>
+          <dd className="better"><LineText sans={sanLine(move.before, judged.best.pv, LINE_LENGTH)} ply={ply} first={game.first} strong /></dd>
+          {reply.length > 0 && (
+            <>
+              <dt>After {judged.san}</dt>
+              <dd><LineText sans={reply} ply={ply + 1} first={game.first} /></dd>
+            </>
+          )}
+        </dl>
+      )}
+    </div>
+  );
+}
+
+export function MoveList({ game, review, side, ply, go }: Shared) {
+  const box = useRef<HTMLDivElement>(null);
+  const offset = game.first === "w" ? 0 : 1;
+  const rows = Math.ceil((game.moves.length + offset) / 2);
+
+  // Keeps the current move in view, but only inside the list's own scroll area.
+  useEffect(() => {
+    const list = box.current;
+    const row = list?.querySelector<HTMLElement>("[aria-current=true]")?.parentElement;
+    if (!list || list.scrollHeight <= list.clientHeight + 4) return;
+    const top = row ? row.offsetTop - list.offsetTop : 0;
+    if (top < list.scrollTop + 31 || top > list.scrollTop + list.clientHeight - 62) list.scrollTop = top - list.clientHeight / 2;
+  }, [ply]);
+
+  const cell = (index: number) => {
+    const move = game.moves[index];
+    if (!move) return <span key={index} />;
+    const judged = review?.moves[index];
+    return (
+      <button
+        key={index}
+        className={judged && judged.color === side && isError(judged) ? "mine" : undefined}
+        aria-current={index + 1 === ply}
+        onClick={() => {
+          go(index + 1);
+          // On a phone the list is far below the board, so bring the board back.
+          scrollTo(0, 0);
+        }}
+      >
+        {judged && <Mark id={markOf(judged)} />}
+        {move.san}
+      </button>
+    );
+  };
+  return (
+    <div className="moves" ref={box}>
+      <ol>
+        {Array.from({ length: rows }, (_, row) => (
+          <li key={row}>
+            <i>{row + 1}</i>
+            {cell(row * 2 - offset)}
+            {cell(row * 2 + 1 - offset)}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+export function Summary({ game, review, side, state }: Omit<Shared, "ply" | "go"> & { state: ReviewState }) {
+  const total = game.moves.length;
+  const players: Color[] = side === "b" ? ["b", "w"] : ["w", "b"];
+  const estimate = state.stage !== "done";
+  const accuracy = (color: Color) => {
+    const score = review?.accuracy[color === "w" ? "white" : "black"];
+    if (score === null || score === undefined) return "–";
+    return estimate ? `~${Math.round(score)}` : score.toFixed(1);
+  };
+  const name = (color: Color) => (color === "w" ? game.headers.White : game.headers.Black) || (color === "w" ? "White" : "Black");
+  const count = (color: Color, id: string) => review?.moves.filter((m) => m.color === color && markOf(m) === id).length ?? 0;
+
+  return (
+    <div className="sum">
+      <div className="acc">
+        {players.map((color) => (
+          <div key={color}>
+            <b>{accuracy(color)}</b>
+            {color === side ? "Your accuracy" : side ? name(color) : `${name(color)}, accuracy`}
+          </div>
+        ))}
+      </div>
+      <div className="state">
+        {review && state.stage === "full" && (
+          <>
+            Estimate from a quick look. Checking deeper, move {state.done} of {total}.
+            <progress max={total} value={state.done} />
+          </>
+        )}
+        {review && state.stage === "failed" && "Estimate from a quick look. The deeper check stopped."}
+      </div>
+      {review && (
+        <table>
+          <thead>
+            <tr>
+              <th>Moves</th>
+              {players.map((color) => <th key={color}>{side ? (color === side ? "You" : "Them") : color === "w" ? "White" : "Black"}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {markIds.map((id) => (
+              <tr key={id}>
+                <th><Mark id={id} named={false} />{markName(id)}</th>
+                {players.map((color) => {
+                  const n = count(color, id);
+                  return <td key={color} className={n ? undefined : "zero"}>{n}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}

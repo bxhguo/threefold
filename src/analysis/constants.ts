@@ -56,6 +56,16 @@ export const MISS = {
   maxWinAfter: 55,
 };
 
+/** When the review page explains a move, and which simple reasons it can give. */
+export const REASONS = {
+  /** Moves that lose this much show the better move. */
+  minLoss: 5,
+  /** A missed mate this short is worth pointing out even if the move played still wins. */
+  shortMate: 3,
+  /** Material a reason has to be about, in pawns. */
+  minMaterial: 2,
+};
+
 /** Lichess's accuracy method. */
 export const ACCURACY = {
   scale: 103.1668,
