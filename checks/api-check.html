@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Step 1: chess.com API check</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 70ch; margin: 2rem auto; padding: 0 1rem; }
+  pre { background: #f3f3f3; padding: 1rem; overflow-x: auto; white-space: pre-wrap; }
+</style>
+<h1>Can a web page read chess.com games?</h1>
+<form id="form">
+  <label>chess.com username <input id="user" autocomplete="off" required></label>
+  <button>Run</button>
+</form>
+<pre id="out">Not run yet.</pre>
+<script type="module">
+  const out = document.querySelector("#out");
+  document.querySelector("#form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const user = document.querySelector("#user").value.trim().toLowerCase();
+    out.textContent = "Running...";
+    window.result = null;
+    try {
+      const base = `https://api.chess.com/pub/player/${encodeURIComponent(user)}/games`;
+      const { archives } = await (await fetch(`${base}/archives`)).json();
+      const { games } = await (await fetch(archives.at(-1))).json();
+      console.log(archives.length, games.length, games.at(-1));
+      window.result = { archives, games };
+      out.textContent =
+        `PASS from ${location.origin}\n` +
+        `${archives.length} monthly archives, ${games.length} games in the newest\n\n` +
+        JSON.stringify(games.at(-1), null, 2);
+    } catch (error) {
+      out.textContent = `FAIL from ${location.origin}\n${error}`;
+      console.error(error);
+    }
+  });
+</script>
+</html>

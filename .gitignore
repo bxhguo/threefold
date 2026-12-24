@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.DS_Store
+*.local
+
+# Personal data. This repo may become public in step 8, history included.
+CLAUDE.local.md
+private/
