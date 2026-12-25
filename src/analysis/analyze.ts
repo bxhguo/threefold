@@ -44,6 +44,8 @@ export interface AnalyzeOptions {
   checkGreat?: boolean;
   signal?: AbortSignal;
   onProgress?: (done: number, total: number) => void;
+  /** Asked before each move. The review waits for as long as the promise does. */
+  pause?: () => Promise<void> | undefined;
 }
 
 export function gradeFor(loss: number, isBest: boolean): Grade {
@@ -52,7 +54,7 @@ export function gradeFor(loss: number, isBest: boolean): Grade {
 }
 
 export async function analyzeGame(game: Game, engine: Engine, options: AnalyzeOptions): Promise<GameReview> {
-  const { depth, checkGreat = false, signal, onProgress } = options;
+  const { depth, checkGreat = false, signal, onProgress, pause } = options;
   const played = game.moves.map(uci);
   const positionBefore = (ply: number) => ({ startFen: game.startFen, moves: played.slice(0, ply) });
   const opening = game.startFen
@@ -64,6 +66,7 @@ export async function analyzeGame(game: Game, engine: Engine, options: AnalyzeOp
   const whiteWin: number[] = [];
 
   for (const [ply, move] of game.moves.entries()) {
+    await pause?.();
     const [best] = await engine.search(positionBefore(ply), { depth, signal }) as [Line];
     const winBefore = winChance(best.cp);
     let line = best;

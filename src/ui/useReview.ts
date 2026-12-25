@@ -1,45 +1,52 @@
+import type { Color } from "chess.js";
 import { useEffect, useState } from "react";
 import { analyzeGame, type GameReview } from "../analysis/analyze.ts";
 import { DEPTH } from "../analysis/constants.ts";
 import { type Game, gameKey } from "../analysis/game.ts";
 import type { Engine } from "../engine/engine.ts";
 import { startEngine } from "../engine/worker.ts";
+import { library } from "../library/index.ts";
 
 export interface ReviewState {
   /** The Quick result, replaced by the Full one when it finishes. */
   review: GameReview | null;
-  stage: "quick" | "full" | "done" | "failed";
+  /** "reading" is the moment it takes to look for a saved result. */
+  stage: "reading" | "quick" | "full" | "done" | "failed";
   /** Half-moves searched in the current stage. */
   done: number;
   problem?: string;
 }
 
-/** Full results from this visit, so going back to a game doesn't repeat the work. */
-const finished = new Map<string, GameReview>();
+const START: ReviewState = { review: null, stage: "reading", done: 0 };
 
-const begin = (game: Game): ReviewState => {
-  const review = finished.get(gameKey(game));
-  return review ? { review, stage: "done", done: 0 } : { review: null, stage: "quick", done: 0 };
-};
-
-/** Reviews a game at the Quick setting, then at Full, for as long as it stays open. */
-export function useReview(game: Game): ReviewState & { retry: () => void } {
-  const [state, setState] = useState(() => begin(game));
+/**
+ * Reviews a game at the Quick setting, then at Full, for as long as it stays open.
+ * Whatever has been saved before isn't done again.
+ */
+export function useReview(game: Game, pgn: string, side: Color | null): ReviewState & { retry: () => void } {
+  const [state, setState] = useState(START);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    const start = begin(game);
-    setState(start);
-    if (start.stage === "done") return;
-
+    setState(START);
+    const id = gameKey(game);
+    const release = library.claim(id);
     let open = true;
     let engine: Engine | undefined;
     const update = (change: Partial<ReviewState>) => open && setState((state) => ({ ...state, ...change }));
+    // Running out of space shouldn't stop a review from being shown.
+    const orNothing = <T,>(work: Promise<T>) => work.catch(() => undefined);
 
     const run = async () => {
       try {
+        await orNothing(library.keep(game, pgn, side));
+        const full = await orNothing(library.savedReview(id, DEPTH.full));
+        if (full) return void update({ review: full, stage: "done" });
+        const quick = await orNothing(library.savedReview(id, DEPTH.quick));
+        update(quick ? { review: quick, stage: "full" } : { stage: "quick" });
+        if (!open) return;
         engine = await startEngine();
-        for (const stage of ["quick", "full"] as const) {
+        for (const stage of quick ? (["full"] as const) : (["quick", "full"] as const)) {
           if (!open) return;
           update({ stage, done: 0 });
           const review = await analyzeGame(game, engine, {
@@ -47,13 +54,15 @@ export function useReview(game: Game): ReviewState & { retry: () => void } {
             checkGreat: true,
             onProgress: (done) => update({ done }),
           });
-          if (stage === "full") finished.set(gameKey(game), review);
           update(stage === "full" ? { review, stage: "done" } : { review });
+          await orNothing(library.saveReview(id, review));
         }
       } catch (error) {
         update({ stage: "failed", problem: error instanceof Error ? error.message : String(error) });
       } finally {
         engine?.close();
+        // From here on, background reviews can have the processor back.
+        release();
       }
     };
     void run();
@@ -61,8 +70,9 @@ export function useReview(game: Game): ReviewState & { retry: () => void } {
     return () => {
       open = false;
       engine?.close();
+      release();
     };
-  }, [game, attempt]);
+  }, [game, pgn, side, attempt]);
 
   return { ...state, retry: () => setAttempt((n) => n + 1) };
 }

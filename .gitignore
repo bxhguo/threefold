@@ -6,3 +6,4 @@ dist/
 # Personal data. This repo may become public in step 8, history included.
 CLAUDE.local.md
 private/
+threefold-backup*.json

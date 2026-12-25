@@ -74,11 +74,15 @@ export function MoveCard({ game, review, side, ply, state, retry, errors }: Shar
   if (!review) {
     return (
       <div className="card">
-        <h2>{move ? `${moveNumber(ply - 1, game.first)} ${move.san}` : "Reading the game"}</h2>
-        <div className="working">
-          Taking a quick look, move {state.done} of {game.moves.length}.
-          <progress max={game.moves.length} value={state.done} />
-        </div>
+        {state.stage !== "reading" && (
+          <>
+            <h2>{move ? `${moveNumber(ply - 1, game.first)} ${move.san}` : "Reading the game"}</h2>
+            <div className="working">
+              Taking a quick look, move {state.done} of {game.moves.length}.
+              <progress max={game.moves.length} value={state.done} />
+            </div>
+          </>
+        )}
       </div>
     );
   }

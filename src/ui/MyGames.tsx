@@ -1,0 +1,243 @@
+import { type ChangeEvent, memo, useMemo, useRef, useState } from "react";
+import { DEPTH } from "../analysis/constants.ts";
+import { describeClock, describeDate, describeMonth, describeOpening, type Kind, KINDS, kindName, outcomeFor } from "../analysis/pgnFile.ts";
+import { library } from "../library/index.ts";
+import { type ImportState, type LibraryState, type MyGame, needsReview } from "../library/library.ts";
+import { hasResult, type SavedGame } from "../library/saved.ts";
+
+const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? "" : "s"}`;
+
+interface Props {
+  state: LibraryState;
+  /** The time control being shown, or null for the one with the most games. */
+  kind: Kind | null;
+  setKind: (kind: Kind) => void;
+  /** Opens a game. Returns what is wrong with it, or null if it opened. */
+  open: (game: SavedGame) => string | null;
+}
+
+/** Bullet, blitz, rapid and daily never share a list, because they are played so differently. */
+export function MyGames({ state, kind, setKind, open }: Props) {
+  const [problem, setProblem] = useState<string | null>(null);
+  const kinds = KINDS.map((id) => ({ id, games: state.games.filter(({ saved }) => saved.kind === id) })).filter(({ games }) => games.length);
+  const shown = kinds.find(({ id }) => id === kind) ?? [...kinds].sort((a, b) => b.games.length - a.games.length)[0];
+
+  return (
+    <main className="enter mine">
+      <h1>My games</h1>
+      {state.unsaved && <Unsaved />}
+      {state.importing && <Importing {...state.importing} />}
+      <Reviewing state={state} />
+      {problem && <p className="problem" role="alert">{problem}</p>}
+      {shown && (
+        <>
+          <div className="kinds" role="group" aria-label="Time control">
+            {kinds.map(({ id, games }) => (
+              <button key={id} aria-pressed={id === shown.id} onClick={() => setKind(id)}>{kindName[id]} <small>{games.length}</small></button>
+            ))}
+          </div>
+          <GameList games={shown.games} active={state.active} open={(saved) => setProblem(open(saved))} />
+        </>
+      )}
+      <Backup />
+    </main>
+  );
+}
+
+export const Unsaved = () => (
+  <p className="problem" role="alert">
+    This browser isn't letting Threefold save anything, so your games will be gone when you close this page. A private window can cause this.
+  </p>
+);
+
+function Importing({ job, waiting, problem }: ImportState) {
+  const done = job.total - job.months.length;
+  const month = job.months[0];
+  if (problem) {
+    return (
+      <div className="box work">
+        <p role="alert"><b>The import stopped.</b> {problem}</p>
+        <div className="row">
+          <button className="btn main" onClick={() => library.retryImport()}>Try again</button>
+          <button className="btn" onClick={() => void library.endImport()}>Stop importing</button>
+        </div>
+      </div>
+    );
+  }
+  if (!month) {
+    const left = [
+      job.variants && `${job.variants} that ${job.variants === 1 ? "isn't" : "aren't"} standard chess`,
+      job.short && `${job.short} that ended before move 5`,
+    ].filter(Boolean);
+    return (
+      <div className="box work">
+        <p aria-live="polite">
+          <b>{job.added ? `Added ${count(job.added, "game")}.` : "There was nothing new to add."}</b>{" "}
+          {job.known > 0 && `${job.known} ${job.known === 1 ? "was" : "were"} here already. `}
+          {left.length > 0 && `Left out ${left.join(" and ")}.`}
+        </p>
+        <button className="btn" onClick={() => void library.endImport()}>OK</button>
+      </div>
+    );
+  }
+  return (
+    <div className="box work">
+      <div>
+        <p aria-live="polite">
+          {waiting
+            ? <><b>{waiting.why === "busy" ? "Chess.com asked us to slow down." : "Chess.com can't be reached."}</b> Trying again in {waiting.seconds} seconds.</>
+            : <><b>Getting your games from chess.com.</b> {describeMonth(month)}, month {done + 1} of {job.total}.</>}
+        </p>
+        <progress max={job.total} value={done} aria-label="Months fetched" />
+      </div>
+      <button className="btn" onClick={() => void library.endImport()}>Stop</button>
+    </div>
+  );
+}
+
+function timeLeft(seconds: number): string {
+  if (seconds < 50) return "Less than a minute left.";
+  const minutes = Math.round(seconds / 60);
+  return minutes < 90 ? `About ${count(minutes, "minute")} left.` : `About ${Math.round(minutes / 60)} hours left.`;
+}
+
+function Reviewing({ state }: { state: LibraryState }) {
+  const { games, active, speed, paused, elsewhere, problem } = state;
+  const waiting = games.filter(({ saved }) => needsReview(saved));
+  const failed = games.filter(({ saved }) => saved.problem).length;
+  const total = games.length;
+  if (!total) return null;
+  const done = total - waiting.length - failed;
+  const failures = failed > 0 && ` ${count(failed, "game")} couldn't be reviewed. Open ${failed === 1 ? "it" : "one"} to try again.`;
+  if (!waiting.length) {
+    return <p>{failed ? <>{done} of {total} games are reviewed.{failures}</> : total === 1 ? "Your game is reviewed." : `All ${total} games are reviewed.`}</p>;
+  }
+
+  const plies = games.reduce((sum, { saved }) => sum + saved.plies, 0);
+  const left = waiting.reduce((sum, { saved }) => sum + saved.plies - (active.get(saved.id) ?? 0), 0);
+  const so = `${done} of ${total} done.`;
+  return (
+    <div className="box work">
+      <div>
+        <p aria-live="off">
+          {problem ? <><b>Reviewing has stopped.</b> {problem}</>
+            : paused ? <><b>Paused.</b> {so}</>
+            : elsewhere ? <><b>Another Threefold tab is reviewing your games.</b> {so}</>
+            : <><b>Reviewing your games.</b> {so} {speed && timeLeft(left / speed)}</>}
+          {failures}
+        </p>
+        <progress max={plies} value={plies - left} aria-label="Games reviewed" />
+        {!problem && !elsewhere && <small>{paused ? "Nothing is lost while it's paused." : "You can open any game now, or close Threefold and carry on later."}</small>}
+      </div>
+      {problem
+        ? <button className="btn" onClick={() => library.retryReviews()}>Try again</button>
+        : <button className="btn" onClick={() => void library.setPaused(!paused)}>{paused ? "Resume" : "Pause"}</button>}
+    </div>
+  );
+}
+
+const monthOf = ({ headers }: MyGame) => (headers.Date ?? headers.UTCDate ?? "").match(/^\d{4}\.\d{2}/)?.[0] ?? "";
+
+function GameList({ games, active, open }: { games: MyGame[]; active: LibraryState["active"]; open: (game: SavedGame) => void }) {
+  const months = useMemo(() => {
+    const groups = new Map<string, MyGame[]>();
+    for (const game of games) groups.set(monthOf(game), [...(groups.get(monthOf(game)) ?? []), game]);
+    return [...groups];
+  }, [games]);
+  const opener = useRef(open);
+  opener.current = open;
+  const [click] = useState(() => (game: SavedGame) => opener.current(game));
+
+  return months.map(([month, games]) => (
+    <section className="list" key={month}>
+      <h2>{month ? describeMonth(month) : "No date"} <small>Your accuracy</small></h2>
+      {games.map(({ saved, headers, side }) => (
+        <Row key={saved.id} saved={saved} headers={headers} side={side} done={active.get(saved.id)} open={click} />
+      ))}
+    </section>
+  ));
+}
+
+const Row = memo(function Row({ saved, headers, side, done, open }: MyGame & { done: number | undefined; open: (game: SavedGame) => void }) {
+  const outcome = outcomeFor(side, headers);
+  const [them, elo] = side === "w" ? [headers.Black, headers.BlackElo] : [headers.White, headers.WhiteElo];
+  const about = [describeOpening(headers), `you were ${side === "w" ? "White" : "Black"}`].filter(Boolean).join(", ");
+  return (
+    <button onClick={() => open(saved)}>
+      <span className={`res${outcome === "Won" ? " won" : outcome === "Draw" ? " draw" : ""}`}>{outcome ?? "–"}</span>
+      <span>
+        <b>{them || "Unknown"}</b> <small>{elo}</small>
+        <br /><small>{about}</small>
+      </span>
+      <span className="score">
+        <Score saved={saved} color={side === "w" ? "white" : "black"} done={done} />
+        <small>{[describeClock(headers.TimeControl), describeDate(headers, true)].filter(Boolean).join(", ")}</small>
+      </span>
+    </button>
+  );
+});
+
+/** One decimal for a Full review and "~" for a Quick one, as on the review page. */
+function Score({ saved, color, done }: { saved: SavedGame; color: "white" | "black"; done: number | undefined }) {
+  const show = (depth: number, write: (score: number) => string) => {
+    const score = hasResult(saved, depth) ? saved.results[depth]!.accuracy[color] : null;
+    return score === null ? null : write(score);
+  };
+  const score = show(DEPTH.full, (n) => n.toFixed(1)) ?? show(DEPTH.quick, (n) => `~${Math.round(n)}`);
+  if (score) return <b>{score}</b>;
+  if (saved.problem) return <i title={saved.problem}>Not reviewed</i>;
+  return <i>{done === undefined ? "Waiting" : `Reviewing, ${Math.floor((done / saved.plies) * 100)}%`}</i>;
+}
+
+/** Saves everything to one file, or reads it back in. */
+export function Backup({ empty = false }: { empty?: boolean }) {
+  const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+
+  const attempt = async (work: () => Promise<string>) => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      setMessage({ text: await work() });
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : String(error), bad: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const save = () =>
+    attempt(async () => {
+      const url = URL.createObjectURL(await library.makeBackup());
+      const name = `threefold-backup-${new Date().toLocaleDateString("sv")}.json`;
+      Object.assign(document.createElement("a"), { href: url, download: name }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      return `Saved as ${name}.`;
+    });
+  const restore = (event: ChangeEvent<HTMLInputElement>) => {
+    const chosen = event.target.files?.[0];
+    event.target.value = "";
+    if (!chosen) return;
+    void attempt(async () => {
+      const { games, reviews } = await library.restore(await chosen.text());
+      return games || reviews ? `Restored ${count(games, "game")} and ${count(reviews, "review")}.` : "Everything in that backup was here already.";
+    });
+  };
+
+  return (
+    <section className="box">
+      <h2>Backup</h2>
+      <p>
+        {empty
+          ? "Used Threefold somewhere else? Bring your games and reviews over with a backup file."
+          : "Your games are only saved in this browser, which can clear them if you stay away for a while. A backup file keeps them safe, and moves them to another device."}
+      </p>
+      {message && <p className={message.bad ? "problem" : "note"} role="status">{message.text}</p>}
+      <div className="row">
+        {!empty && <button className="btn" disabled={busy} onClick={save}>Save a backup</button>}
+        <button className="btn" disabled={busy} onClick={() => file.current!.click()}>Restore a backup</button>
+        <input ref={file} type="file" accept=".json,application/json" hidden onChange={restore} aria-label="Backup file" />
+      </div>
+    </section>
+  );
+}

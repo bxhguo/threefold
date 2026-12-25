@@ -33,8 +33,8 @@ const Icon = ({ label, d, far, ...rest }: { label: string; d: string; far?: bool
 );
 
 /** @param side the side I played, or null to review the game without taking one */
-export function Review({ game, side }: { game: Game; side: Color | null }) {
-  const { retry, ...state } = useReview(game);
+export function Review({ game, pgn, side }: { game: Game; pgn: string; side: Color | null }) {
+  const { retry, ...state } = useReview(game, pgn, side);
   const { review } = state;
   const [ply, setPly] = useState(0);
   const [bottom, setBottom] = useState<Color>(side ?? "w");

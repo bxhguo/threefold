@@ -66,6 +66,18 @@ export const REASONS = {
   minMaterial: 2,
 };
 
+/** Importing leaves out games that ended before White's fifth move. */
+export const MIN_PLIES = 9;
+
+/** Half-moves of each engine line that get saved. Patterns need 6, and the review page shows 5. */
+export const SAVED_LINE = 10;
+
+/**
+ * Most engines for background reviews, which also never use more than half the CPU cores.
+ * Measured on a 10-core Mac with other apps open: 3 were fastest, and 4 to 8 were no faster.
+ */
+export const MAX_ENGINES = 3;
+
 /**
  * How fast game accuracy falls as the average loss per move grows: 100 * exp(-this * average loss).
  * Fitted to chess.com's scores for 24 games in step 4.

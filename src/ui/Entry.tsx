@@ -4,20 +4,22 @@ import type { Game } from "../analysis/game.ts";
 import {
   describeDate, describeOpening, describeTimeControl, findSide, type Headers, outcomeFor, readHeaders, splitGames,
 } from "../analysis/pgnFile.ts";
+import { library } from "../library/index.ts";
+import type { LibraryState } from "../library/library.ts";
 import { Piece } from "./art.tsx";
+import { ImportGames } from "./ImportGames.tsx";
+import { Backup, Unsaved } from "./MyGames.tsx";
 
-export interface NameProps {
-  usernames: string[];
-  setUsernames: (names: string[]) => void;
-}
-
-interface AddProps extends NameProps {
+interface AddProps {
+  state: LibraryState;
   /** Opens one game. Returns what is wrong with it, or null if it opened. */
   open: (pgn: string) => string | null;
   pick: (games: string[], source: string) => void;
+  /** Called once an import is under way. */
+  started: () => void;
 }
 
-export function AddGame({ open, pick, usernames, setUsernames }: AddProps) {
+export function AddGames({ state, open, pick, started }: AddProps) {
   const [pgn, setPgn] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -44,9 +46,11 @@ export function AddGame({ open, pick, usernames, setUsernames }: AddProps) {
 
   return (
     <main className="enter">
-      <h1>Review a game</h1>
+      <h1>Add games</h1>
+      {state.unsaved && <Unsaved />}
+      <ImportGames usernames={state.usernames} started={started} />
       <form className="box" onSubmit={submit}>
-        <label htmlFor="pgn">Paste a PGN</label>
+        <label htmlFor="pgn">Or paste one game as a PGN</label>
         <textarea
           id="pgn"
           value={pgn}
@@ -58,23 +62,23 @@ export function AddGame({ open, pick, usernames, setUsernames }: AddProps) {
         />
         {problem && <p className="problem" role="alert">{problem}</p>}
         <div className="row">
-          <button className="btn main">Review game</button>
+          <button className="btn">Review game</button>
           <button type="button" className="btn" onClick={() => file.current!.click()}>Choose a PGN file</button>
           <input ref={file} type="file" hidden onChange={readFile} aria-label="PGN file" />
           <small>A file can hold a whole month of games.</small>
         </div>
       </form>
-      <Usernames usernames={usernames} setUsernames={setUsernames} />
+      <Usernames usernames={state.usernames} />
+      {!state.games.length && <Backup empty />}
     </main>
   );
 }
 
-function Usernames({ usernames, setUsernames }: NameProps) {
+function Usernames({ usernames }: { usernames: string[] }) {
   const [draft, setDraft] = useState("");
   const add = () => {
-    const name = draft.trim();
+    library.addUsername(draft);
     setDraft("");
-    if (name && !usernames.some((known) => known.toLowerCase() === name.toLowerCase())) setUsernames([...usernames, name]);
   };
   return (
     <form className="box" onSubmit={(event) => { event.preventDefault(); add(); }}>
@@ -83,7 +87,7 @@ function Usernames({ usernames, setUsernames }: NameProps) {
         {usernames.map((name) => (
           <span key={name}>
             {name}
-            <button type="button" aria-label={`Remove ${name}`} onClick={() => setUsernames(usernames.filter((n) => n !== name))}>×</button>
+            <button type="button" aria-label={`Remove ${name}`} onClick={() => library.setUsernames(usernames.filter((n) => n !== name))}>×</button>
           </span>
         ))}
         <input
@@ -98,7 +102,7 @@ function Usernames({ usernames, setUsernames }: NameProps) {
           enterKeyHint="done"
         />
       </div>
-      <div className="row"><small>Used to work out which side you played. Keep old names here if you've changed yours.</small></div>
+      <div className="row"><small>These decide which side was yours and which games are listed. Keep old names here if you've changed yours.</small></div>
     </form>
   );
 }
