@@ -3,7 +3,8 @@ dist/
 .DS_Store
 *.local
 
-# Personal data. This repo may become public in step 8, history included.
-CLAUDE.local.md
+# Working notes and personal data. This repo is public, history included.
+CLAUDE*.md
+SPEC.md
 private/
 threefold-backup*.json

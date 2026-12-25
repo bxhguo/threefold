@@ -1,4 +1,4 @@
-// Every tunable number lives here. Record any change in CLAUDE.md.
+// Every tunable number lives here.
 
 /** Lichess's published curve from centipawns to win chance. */
 export const WIN_CHANCE_SLOPE = 0.00368208;
@@ -8,6 +8,8 @@ export const CP_LIMIT = 1000;
 export const ENGINE = {
   file: "stockfish-19-lite-single.js",
   version: "stockfish-19.0.2-lite-single",
+  /** The code this exact build was made from. Its licence says anyone who gets the engine must be able to get this too. */
+  source: "https://github.com/nmrugg/stockfish.js/tree/6ab3d63f7fe06d609b113f1caff2eac039542843",
   hashMb: 64,
 };
 

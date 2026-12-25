@@ -1,4 +1,4 @@
-// The engine checks from step 2 of SPEC.md, at depth 14. Each game gets its own engine.
+// Checks the engine and grading at depth 14. Each game gets its own engine.
 import { beforeAll, describe, expect, it } from "vitest";
 import { analyzeGame, type GameReview } from "../src/analysis/analyze.ts";
 import { DEPTH } from "../src/analysis/constants.ts";

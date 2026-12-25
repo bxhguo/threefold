@@ -21,6 +21,9 @@ button { cursor: pointer; touch-action: manipulation; background: none; border: 
 .btn.main { background: var(--ink); color: #fff }
 .btn.main:hover { background: #333974 }
 
+footer { max-width: 712px; margin: 0 auto; padding: 0 16px 28px; color: var(--ink2); font-size: 14px }
+footer a { color: inherit }
+
 /* Review */
 .review { --b: min(calc(100dvh - 200px), 50vw); display: grid; grid-template-columns: calc(var(--b) + 30px) minmax(0, 1fr); gap: 20px; padding: 0 20px 16px; align-items: stretch }
 .player { display: flex; align-items: center; gap: 9px; height: 38px; padding-left: 30px; font-weight: 600 }

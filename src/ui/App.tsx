@@ -1,5 +1,6 @@
 import type { Color } from "chess.js";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ENGINE } from "../analysis/constants.ts";
 import { type Game, gameKey } from "../analysis/game.ts";
 import { loadGame } from "../analysis/loadGame.ts";
 import { describeDate, describeResult, describeTimeControl, type Kind } from "../analysis/pgnFile.ts";
@@ -98,9 +99,24 @@ export function App() {
       {screen.name === "positions" && <Positions list={screen.list} games={state.games} open={open} practise={practise} />}
       {screen.name === "practice" && <Practice key={index} state={state} kind={kind} setKind={setKind} session={screen.session} open={open} />}
       {adding && state.ready && <AddGames state={state} open={open} pick={(games, source) => show({ name: "pick", games, source })} started={screen.name === "home" ? () => {} : home} />}
+      {state.ready && (adding || screen.name === "home") && <About />}
       {screen.name === "pick" && <PickGame games={screen.games} source={screen.source} usernames={state.usernames} open={open} />}
       {screen.name === "side" && <PickSide game={screen.game} usernames={state.usernames} choose={(side) => show({ ...screen, name: "review", side })} />}
       {screen.name === "review" && <Review key={index} game={screen.game} pgn={screen.pgn} side={screen.side} start={screen.start} />}
     </>
+  );
+}
+
+/** The licence says people must be told their rights and where the code is. */
+function About() {
+  const { BASE_URL, PROD, VITE_SOURCE_URL } = import.meta.env;
+  return (
+    <footer>
+      Threefold is free software under the <a href={`${BASE_URL}stockfish-LICENSE.txt`}>GPL-3.0 licence</a>, with no warranty.{" "}
+      {VITE_SOURCE_URL && <><a href={VITE_SOURCE_URL}>Get its code</a>. </>}
+      The engine is Stockfish 19 (<a href={ENGINE.source}>its code</a>).{" "}
+      {PROD && <><a href={`${BASE_URL}licences.txt`}>Other licences</a>. </>}
+      Not connected to Chess.com.
+    </footer>
   );
 }
