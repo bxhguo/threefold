@@ -13,7 +13,7 @@ const openingOf = (pgn: string) => findOpening(parseGame(pgn).moves.map((m) => m
 function checkAfter(fen: string, san: string): number {
   const chess = new Chess(fen);
   const move = chess.move(san);
-  return captureCheck(chess, move.captured);
+  return captureCheck(chess, move);
 }
 
 describe("openings set", () => {
@@ -37,6 +37,13 @@ describe("capture check", () => {
   it("counts a queen left to a rook", () => expect(checkAfter("3rk3/8/8/8/8/8/8/Q5K1 w - - 0 1", "Qd4")).toBe(9));
   it("subtracts the recapture", () => expect(checkAfter("3rk3/8/8/8/8/4P3/8/Q5K1 w - - 0 1", "Qd4")).toBe(4));
   it("subtracts what the move captured", () => expect(checkAfter("3rk3/8/8/8/3n4/8/8/Q5K1 w - - 0 1", "Qxd4")).toBe(6));
+  it("subtracts what a promotion gained", () => {
+    // The knight on f5 can be taken either way, but the new queen is worth more than it.
+    const fen = "8/7P/6p1/k4N2/8/8/8/6K1 w - - 0 1";
+    expect(checkAfter(fen, "Kg2")).toBe(3);
+    expect(checkAfter(fen, "h8=Q")).toBe(3 - 8);
+    expect(checkAfter(fen, "h8=N")).toBe(3 - 2);
+  });
   it("stops a side that would lose material", () => {
     // A defended knight attacked only by a rook: taking it loses the exchange.
     expect(checkAfter("3rk3/8/8/8/8/2P5/8/1N4K1 w - - 0 1", "Nd2")).toBe(3);

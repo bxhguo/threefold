@@ -1,5 +1,6 @@
 // Lists our accuracy beside chess.com's: node scripts/compareAccuracy.ts <games.json> <reviews.json> <my usernames, comma separated>
 import { readFileSync } from "node:fs";
+import { gameAccuracy } from "../src/analysis/accuracy.ts";
 import type { GameReview } from "../src/analysis/analyze.ts";
 import { type ApiGame, splitSample } from "./reviewForComparison.ts";
 
@@ -29,7 +30,9 @@ function report(title: string, list: ApiGame[]) {
   const scores: Score[] = [];
   let agree = 0;
   for (const game of done) {
-    const { accuracy, moves } = reviews[game.uuid]!;
+    const { moves } = reviews[game.uuid]!;
+    // Worked out again from the saved losses, so a change to the score shows without new searches.
+    const accuracy = gameAccuracy(moves.map((m) => m.loss), moves[0]!.color);
     const me = mine.includes(game.white.username.toLowerCase()) ? "white" : "black";
     const them = me === "white" ? "black" : "white";
     const pair = [me, them].map((side, i) => ({ ours: accuracy[side as "white"]!, theirs: game.accuracies[side as "white"], me: i === 0 }));

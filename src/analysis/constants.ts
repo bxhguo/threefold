@@ -66,16 +66,8 @@ export const REASONS = {
   minMaterial: 2,
 };
 
-/** Lichess's accuracy method. */
-export const ACCURACY = {
-  scale: 103.1668,
-  decay: 0.04354,
-  offset: -3.1669,
-  bonus: 1,
-  pliesPerWindowStep: 10,
-  minWindow: 2,
-  maxWindow: 8,
-  minWeight: 0.5,
-  maxWeight: 12,
-  harmonicFloor: 1,
-};
+/**
+ * How fast game accuracy falls as the average loss per move grows: 100 * exp(-this * average loss).
+ * Fitted to chess.com's scores for 24 games in step 4.
+ */
+export const ACCURACY_DECAY = 0.083;

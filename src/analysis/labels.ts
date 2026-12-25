@@ -22,7 +22,7 @@ export const isBook = (f: MoveFacts) => f.inBook && f.loss < BOOK_MAX_LOSS;
 
 export function isBrilliant(f: MoveFacts): boolean {
   if (f.loss >= BRILLIANT.maxLoss || f.winBefore >= BRILLIANT.maxWinBefore || f.winAfter < BRILLIANT.minWinAfter) return false;
-  const sacrifice = (move: Move) => captureCheck(new Chess(move.after), move.captured);
+  const sacrifice = (move: Move) => captureCheck(new Chess(move.after), move);
   if (sacrifice(f.move) < BRILLIANT.minSacrifice) return false;
   return new Chess(f.move.before)
     .moves({ verbose: true })

@@ -126,7 +126,7 @@ export async function analyzeGame(game: Game, engine: Engine, options: AnalyzeOp
     checkedGreat: checkGreat,
     moves,
     whiteWin,
-    accuracy: gameAccuracy(whiteWin, moves.map((m) => m.loss), game.first),
+    accuracy: gameAccuracy(moves.map((m) => m.loss), game.first),
     opening,
   };
 }

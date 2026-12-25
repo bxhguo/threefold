@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gameAccuracy, moveAccuracy } from "../src/analysis/accuracy.ts";
+import { gameAccuracy } from "../src/analysis/accuracy.ts";
 import { gradeFor } from "../src/analysis/analyze.ts";
 import { winChance } from "../src/analysis/winChance.ts";
 
@@ -15,26 +15,25 @@ describe("win chance", () => {
 });
 
 describe("accuracy", () => {
-  it("scores single moves", () => {
-    expect(moveAccuracy(0)).toBe(100);
-    expect(moveAccuracy(10)).toBeCloseTo(64.58, 2);
-    expect(moveAccuracy(20)).toBeCloseTo(41.02, 2);
-    expect(moveAccuracy(100)).toBe(0);
+  it("falls as the average loss grows", () => {
+    expect(gameAccuracy([0, 5, 0, 15]).white).toBe(100);
+    expect(gameAccuracy([0, 5, 0, 15]).black).toBeCloseTo(43.6, 2);
   });
 
   it("scores the worked example in the spec", () => {
-    const before = [50, 50, 52, 48, 55, 45, 55, 60, 40, 60, 58, 42, 70, 30, 72, 28, 75, 25, 80, 20];
     const loss = [0, 1, 0, 3, 0, 6, 15, 0, 0, 2, 0, 12, 0, 0, 1, 0, 0, 4, 0, 25];
-    const whiteWin = [...before, ...before].map((win, ply) => (ply % 2 ? 100 - win : win));
-    const { white, black } = gameAccuracy([...whiteWin, 95], [...loss, ...loss]);
-    expect(white).toBeCloseTo(91.76, 2);
-    expect(black).toBeCloseTo(75.61, 2);
+    const { white, black } = gameAccuracy([...loss, ...loss]);
+    expect(white).toBeCloseTo(87.56, 2);
+    expect(black).toBeCloseTo(64.41, 2);
   });
 
+  it("gives the right player the score when Black moved first", () =>
+    expect(gameAccuracy([10, 0], "b")).toEqual({ white: 100, black: gameAccuracy([10]).white }));
+
   it("copes with games of zero, one and two half-moves", () => {
-    expect(gameAccuracy([50], [])).toEqual({ white: null, black: null });
-    expect(gameAccuracy([50, 52], [0])).toEqual({ white: 100, black: null });
-    expect(gameAccuracy([50, 52, 50], [0, 0])).toEqual({ white: 100, black: 100 });
+    expect(gameAccuracy([])).toEqual({ white: null, black: null });
+    expect(gameAccuracy([0])).toEqual({ white: 100, black: null });
+    expect(gameAccuracy([0, 0])).toEqual({ white: 100, black: 100 });
   });
 });
 
