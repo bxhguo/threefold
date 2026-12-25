@@ -103,12 +103,15 @@ export function describeResult(headers: Headers): string | null {
   return null;
 }
 
-/** The opening family from chess.com's ECOUrl, or from an Opening header. */
+/** The opening family as chess.com names it in ECOUrl, or from an Opening header. */
 export function describeOpening(headers: Headers): string | null {
-  if (headers.Opening && headers.Opening !== "?") return headers.Opening.split(":")[0]!;
   const words = headers.ECOUrl?.split("/").pop()?.split("-") ?? [];
   const end = words.findIndex((word) => /^(Opening|Defense|Game|Gambit|Attack|System)$/.test(word));
-  return end < 0 ? null : words.slice(0, end + 1).join(" ");
+  if (end >= 0) {
+    // The address leaves out the apostrophes.
+    return words.slice(0, end + 1).join(" ").replace(/\b(King|Queen|Bishop|Bird|Petrov|Alekhine|Owen|Anderssen)s\b/g, "$1's").replace(/^Van t /, "Van 't ");
+  }
+  return headers.Opening && headers.Opening !== "?" ? headers.Opening.split(":")[0]! : null;
 }
 
 export type Outcome = "Won" | "Lost" | "Draw";

@@ -1,6 +1,6 @@
 import type { Color } from "chess.js";
 import { PATTERNS as P } from "../analysis/constants.ts";
-import { type Clock, CLOCKS, type GameFacts, type Mistake, MISTAKES, type MoveFact, type Phase, PHASES } from "./facts.ts";
+import { type Clock, CLOCKS, type GameFacts, type Mistake, type MistakeGroup, MISTAKES, type MoveFact, type Phase, PHASES } from "./facts.ts";
 
 /** Some of my moves and how they compare with my usual. */
 export interface Group {
@@ -43,7 +43,13 @@ export interface Patterns {
   strengths: Finding[];
   /** Games I was winning, and the move in each one that I didn't win where the most was lost after that. */
   winning: { games: number; lost: number; drawn: number; slips: MoveFact[] };
-  mistakes: { type: Mistake; moves: MoveFact[]; games: number }[];
+  mistakes: { group: MistakeGroup; moves: MoveFact[]; games: number; types: MistakeCount[] }[];
+}
+
+export interface MistakeCount {
+  type: Mistake;
+  moves: MoveFact[];
+  games: number;
 }
 
 export const enough = ({ games }: { games: number }) => games >= P.minGames;
@@ -140,9 +146,13 @@ export function findPatterns(games: GameFacts[]): Patterns {
       drawn: thrownAway.filter((game) => game.outcome === "Draw").length,
       slips: thrownAway.map((game) => biggestLoss(game.moves.filter((move) => move.ply >= game.winningFrom!))),
     },
-    mistakes: MISTAKES.map((type) => {
-      const moves = all.filter((move) => move.mistake === type);
-      return { type, moves, games: gamesIn(moves) };
+    mistakes: (Object.keys(MISTAKES) as MistakeGroup[]).map((group) => {
+      const types = MISTAKES[group].map((type): MistakeCount => {
+        const moves = all.filter((move) => move.mistake === type);
+        return { type, moves, games: gamesIn(moves) };
+      });
+      const moves = types.flatMap((type) => type.moves);
+      return { group, moves, games: gamesIn(moves), types };
     }),
   };
 }

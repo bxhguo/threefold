@@ -80,8 +80,9 @@ export const PATTERNS = {
   shortOfTime: 0.2,
   /** A winning position is this win chance or more on two of my moves in a row. */
   winning: 85,
-  /** Mistake types: material that counts as won or left hanging, and how many half-moves the engine line gets to win it. */
+  /** Mistake types: material that counts as won or left hanging, then a lone pawn, and how many half-moves the engine line gets to win it. */
   minMaterial: 2,
+  pawn: 1,
   lineLength: 5,
   /** Findings from fewer games than this are hidden. */
   minGames: 10,
@@ -108,3 +109,9 @@ export const MAX_ENGINES = 3;
  * Fitted to chess.com's scores for 24 games in step 4.
  */
 export const ACCURACY_DECAY = 0.083;
+
+/**
+ * Chess.com is kinder to lower-rated players and says rating counts, but not how. This is fitted to its scores for
+ * 24 games: the decay grows with this power of the rating, compared with `usual`. Ratings outside the fitted range count as its ends.
+ */
+export const ACCURACY_RATING = { usual: 320, power: 0.2, min: 100, max: 1250 };

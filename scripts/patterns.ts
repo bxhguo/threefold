@@ -60,6 +60,9 @@ for (const kind of KINDS) {
   console.log(`  openings with fewer games: ${p.openings.filter((group) => !enough(group)).length}`);
   console.log(`  leaks: ${p.leaks.map(nameOf).join(", ")}; strengths: ${p.strengths.map(nameOf).join(", ")}`);
   console.log(`  winning in ${p.winning.games} games, not won ${p.winning.slips.length}`);
-  for (const { type, moves, games } of p.mistakes) console.log(`  ${type.padEnd(18)} ${moves.length} in ${games} games`);
+  for (const { group, moves, games, types } of p.mistakes) {
+    console.log(`  ${group.toUpperCase().padEnd(18)} ${moves.length} in ${games} games`);
+    for (const { type, moves, games } of types) console.log(`    ${type.padEnd(16)} ${moves.length} in ${games} games`);
+  }
 }
 if (detail) console.log(`\n${mistakes.join("\n\n")}`);

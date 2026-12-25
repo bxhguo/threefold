@@ -61,7 +61,7 @@ describe("PGN files", () => {
     expect(describeResult(headers)).toBe("White won by checkmate");
     expect(describeResult({ Result: "1/2-1/2", Termination: "Game drawn by repetition" })).toBe("Draw by repetition");
     expect(describeResult({ Result: "0-1", Termination: "Normal" })).toBe("Black won");
-    expect(describeOpening(headers)).toBe("Queens Pawn Opening");
+    expect(describeOpening(headers)).toBe("Queen's Pawn Opening");
     expect(describeOpening({})).toBeNull();
     expect(outcomeFor("b", headers)).toBe("Lost");
     expect(outcomeFor("w", headers)).toBe("Won");

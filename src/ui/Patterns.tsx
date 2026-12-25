@@ -1,22 +1,21 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { PATTERNS as P } from "../analysis/constants.ts";
 import { type Kind, kindName } from "../analysis/pgnFile.ts";
 import { type LibraryState, needsReview } from "../library/library.ts";
-import type { Clock, Mistake, MoveFact, Phase } from "../patterns/facts.ts";
+import type { Clock, MistakeGroup, MoveFact, Phase } from "../patterns/facts.ts";
 import { enough, type Finding, type Group, type OpeningGroup, type Patterns as Found } from "../patterns/patterns.ts";
 import { byKind, KindTabs } from "./MyGames.tsx";
 import type { PositionList } from "./Positions.tsx";
 import { usePatterns } from "./usePatterns.ts";
-import { count, isError, mistakeName } from "./words.ts";
+import { count, mistakeName } from "./words.ts";
 
 const phaseName: Record<Phase, string> = { opening: "Opening", middlegame: "Middlegame", endgame: "Endgame" };
 const clockName: Record<Clock, string> = { plenty: "Over half your time left", some: "20 to 50% left", short: "Under 20% left" };
-const mistakeAbout: Record<Mistake, string> = {
-  "missed mate": "There was a forced mate, and your move gave it up.",
-  "hung a piece": "Your move left material that could be taken straight away.",
-  "missed material": "The best move won at least 2 points of material, and yours didn't.",
-  "allowed a tactic": "The best reply won at least 2 points of material from you.",
-  other: "A pawn, your king's safety or a worse position.",
+const groupName: Record<MistakeGroup, string> = { allowed: "Tactics you allowed", missed: "Tactics you missed", strategy: "Strategy" };
+const groupAbout: Record<MistakeGroup, string> = {
+  allowed: "Your move let your opponent win something.",
+  missed: "You could have won something, and your move didn't.",
+  strategy: "Nothing was won or lost straight away, but your position got worse.",
 };
 const colour = { w: "White", b: "Black" };
 
@@ -155,7 +154,8 @@ function Report({ patterns, name, waiting, show, openGroup }: ReportProps) {
         <p>Win chance runs from 0 to 100, and a move loses points when the engine sees something better. Only your own moves count. Book moves, forced moves and positions already won or lost (under {P.minWin}% or over {P.maxWin}%) are left out of the averages.</p>
         <p>The endgame starts when {P.endgamePieces} or fewer knights, bishops, rooks and queens are left. Before that, the opening lasts up to move {P.openingMoves}.</p>
         <p>The cost a game is how much more you lose a move than usual, times how many of those moves you play in a game. "Could be chance" means your games vary enough to explain it.</p>
-        <p>Kinds of mistake count every mistake and blunder, and every missed mate whatever its grade. Nothing from fewer than {P.minGames} games is shown.</p>
+        <p>Mistakes and blunders use the limits chess.com publishes: 10 and 20 points. It also sorts play into tactics and strategy, but not how, so Threefold looks for a checkmate, a piece or a pawn won or lost in the engine's next {P.lineLength} half-moves. The rest is strategy.</p>
+        <p>Nothing from fewer than {P.minGames} games is shown.</p>
       </details>
     </>
   );
@@ -222,27 +222,40 @@ function Bars({ rows, usual, all, open }: { rows: Row[]; usual: number; all: num
   );
 }
 
+/** Tactics, then strategy, as chess.com's stats have them, with the kinds of tactic under each. */
 function Mistakes({ mistakes, open }: { mistakes: Found["mistakes"]; open: (title: string, moves: MoveFact[], games: number) => void }) {
-  const last = (type: Mistake) => type === "other";
-  const shown = mistakes.filter(enough).sort((a, b) => Number(last(a.type)) - Number(last(b.type)) || b.moves.length - a.moves.length);
-  const few = mistakes.filter((entry) => !enough(entry));
-  const longest = Math.max(...shown.map(({ moves }) => moves.length), 1);
+  const most = (a: { moves: MoveFact[] }, b: { moves: MoveFact[] }) => b.moves.length - a.moves.length;
+  const shown = [...mistakes.filter(({ group }) => group !== "strategy").sort(most), ...mistakes.filter(({ group }) => group === "strategy")];
+  const total = mistakes.reduce((sum, { moves }) => sum + moves.length, 0);
+  const longest = Math.max(...mistakes.map(({ moves }) => moves.length), 1);
+  const bar = (moves: MoveFact[]) => <span className="track"><i style={{ width: `${(moves.length / longest) * 100}%` }} /></span>;
   return (
     <div className="bars">
-      {shown.map(({ type, moves, games }) => {
-        const costly = moves.filter(isError).length;
+      {shown.map(({ group, moves, games, types }) => {
+        if (!enough({ games })) return <p key={group}>{groupName[group]}: {games ? `only ${count(games, "game")} so far` : "none yet"}.</p>;
+        const kinds = types.length > 1 ? types : [];
+        const few = kinds.filter((kind) => !enough(kind));
         return (
-          <button key={type} onClick={() => open(mistakeName[type], moves, games)}>
-            <span className="name">
-              <b>{mistakeName[type]}</b>
-              <small>{count(games, "game")}. {mistakeAbout[type]}{type === "missed mate" && ` ${costly} of the ${moves.length} were mistakes or blunders. The rest cost little, because you were still winning.`}</small>
-            </span>
-            <span className="track"><i style={{ width: `${(moves.length / longest) * 100}%` }} /></span>
-            <b className="value">{moves.length}</b>
-          </button>
+          <Fragment key={group}>
+            <button onClick={() => open(groupName[group], moves, games)}>
+              <span className="name">
+                <b>{groupName[group]}</b>
+                <small>{count(games, "game")}, {Math.round((moves.length / total) * 100)}% of your mistakes. {groupAbout[group]}</small>
+              </span>
+              {bar(moves)}
+              <b className="value">{moves.length}</b>
+            </button>
+            {kinds.filter(enough).sort(most).map(({ type, moves, games }) => (
+              <button key={type} className="kind" onClick={() => open(mistakeName[type], moves, games)}>
+                <span className="name"><b>{mistakeName[type]}</b><small>{count(games, "game")}</small></span>
+                {bar(moves)}
+                <b className="value">{moves.length}</b>
+              </button>
+            ))}
+            {few.length > 0 && <p className="kind">Fewer than {P.minGames} games: {few.map(({ type, games }) => `${mistakeName[type].toLowerCase()} (${games})`).join(", ")}.</p>}
+          </Fragment>
         );
       })}
-      {few.length > 0 && <p>{few.map(({ type, games }) => `${mistakeName[type]}: ${games ? `only ${count(games, "game")} so far` : "none yet"}.`).join(" ")}</p>}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 // Lists our accuracy beside chess.com's: node scripts/compareAccuracy.ts <games.json> <reviews.json> <my usernames, comma separated>
 import { readFileSync } from "node:fs";
-import { gameAccuracy } from "../src/analysis/accuracy.ts";
+import { adjustForRating, gameAccuracy } from "../src/analysis/accuracy.ts";
 import type { GameReview } from "../src/analysis/analyze.ts";
 import { type ApiGame, splitSample } from "./reviewForComparison.ts";
 
@@ -35,7 +35,7 @@ function report(title: string, list: ApiGame[]) {
     const accuracy = gameAccuracy(moves.map((m) => m.loss), moves[0]!.color);
     const me = mine.includes(game.white.username.toLowerCase()) ? "white" : "black";
     const them = me === "white" ? "black" : "white";
-    const pair = [me, them].map((side, i) => ({ ours: accuracy[side as "white"]!, theirs: game.accuracies[side as "white"], me: i === 0 }));
+    const pair = [me, them].map((side, i) => ({ ours: adjustForRating(accuracy[side as "white"]!, game[side as "white"].rating), theirs: game.accuracies[side as "white"], me: i === 0 }));
     scores.push(...pair);
     const same = Math.sign(pair[0]!.ours - pair[1]!.ours) === Math.sign(pair[0]!.theirs - pair[1]!.theirs);
     if (same) agree++;

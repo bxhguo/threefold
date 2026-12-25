@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gameAccuracy } from "../src/analysis/accuracy.ts";
+import { adjustForRating, gameAccuracy } from "../src/analysis/accuracy.ts";
 import { gradeFor } from "../src/analysis/analyze.ts";
 import { winChance } from "../src/analysis/winChance.ts";
 
@@ -49,4 +49,19 @@ describe("base grade", () => {
     [20, false, "blunder"],
   ] as const)("a loss of %f (engine's choice: %s) is %s", (loss, isBest, grade) =>
     expect(gradeFor(loss, isBest)).toBe(grade));
+});
+
+describe("adjusting accuracy for rating", () => {
+  it("is kinder to lower ratings, and leaves players without one alone", () => {
+    expect(adjustForRating(60, "?")).toBe(60);
+    expect(adjustForRating(60, undefined)).toBe(60);
+    expect(adjustForRating(60, 320)).toBeCloseTo(60);
+    expect(adjustForRating(60, "200")).toBeCloseTo(62.8, 1);
+    expect(adjustForRating(60, 1000)).toBeCloseTo(52.6, 1);
+  });
+  it("doesn't guess past the ratings it was fitted to", () => {
+    expect(adjustForRating(60, 2800)).toBe(adjustForRating(60, 1250));
+    expect(adjustForRating(60, 50)).toBe(adjustForRating(60, 100));
+  });
+  it("keeps the ends of the scale", () => expect([adjustForRating(100, 900), adjustForRating(0, 900)]).toEqual([100, 0]));
 });

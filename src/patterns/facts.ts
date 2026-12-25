@@ -3,16 +3,24 @@ import type { GameReview, Grade, MoveReview } from "../analysis/analyze.ts";
 import { captureCheck, pieceValue, promotionGain } from "../analysis/captureCheck.ts";
 import { PATTERNS as P } from "../analysis/constants.ts";
 import type { Game } from "../analysis/game.ts";
-import { type Outcome, outcomeFor, startingClock } from "../analysis/pgnFile.ts";
+import { describeOpening, type Outcome, outcomeFor, startingClock } from "../analysis/pgnFile.ts";
 import type { Line } from "../engine/engine.ts";
 
 export const PHASES = ["opening", "middlegame", "endgame"] as const;
 export type Phase = (typeof PHASES)[number];
 export const CLOCKS = ["plenty", "some", "short"] as const;
 export type Clock = (typeof CLOCKS)[number];
-/** In the order they are tried. A mistake gets the first one that fits. */
-export const MISTAKES = ["missed mate", "hung a piece", "missed material", "allowed a tactic", "other"] as const;
-export type Mistake = (typeof MISTAKES)[number];
+/**
+ * Chess.com's Advanced Stats splits play into tactics, both my own that I miss and my opponent's that I allow,
+ * and strategy. It doesn't say how it tells them apart, so the rules for each type are ours.
+ */
+export const MISTAKES = {
+  allowed: ["allowed mate", "hung a piece", "allowed a tactic", "lost a pawn"],
+  missed: ["missed mate", "missed material", "missed a pawn"],
+  strategy: ["strategy"],
+} as const;
+export type MistakeGroup = keyof typeof MISTAKES;
+export type Mistake = (typeof MISTAKES)[MistakeGroup][number];
 
 /** One of my moves, with everything the patterns ask about it. */
 export interface MoveFact {
@@ -37,7 +45,7 @@ export interface MoveFact {
   phase: Phase;
   /** Null when the clock isn't known. */
   clock: Clock | null;
-  /** Set for every Mistake and Blunder, and for a missed mate whatever its grade. */
+  /** Set for every Mistake and Blunder. */
   mistake: Mistake | null;
 }
 
@@ -45,7 +53,7 @@ export interface GameFacts {
   id: string;
   side: Color;
   outcome: Outcome | null;
-  /** The part of the opening's name before the colon. */
+  /** The opening family as chess.com names it, or from the openings set for games without that. */
   family: string | null;
   moves: MoveFact[];
   /** My win chance before my 12th move, or null when the game was over by then. */
@@ -81,18 +89,26 @@ export function lineGain(fen: string, line: string[], count: number, side: Color
   return atEnd;
 }
 
-function mistakeType(game: Game, review: MoveReview): Mistake | null {
-  const move = game.moves[review.ply]!;
-  const { best, played } = review;
-  if ((best.mate ?? 0) > 0 && !((played.mate ?? 0) > 0)) return "missed mate";
-  if (review.grade !== "mistake" && review.grade !== "blunder") return null;
+const matesFor = ({ mate }: Line) => mate !== null && mate > 0;
+const matesAgainst = ({ mate }: Line) => mate !== null && mate < 0;
+
+/** The first type that fits a Mistake or Blunder. Mates come first, then whole pieces, then pawns. */
+function mistakeType(game: Game, { ply, grade, best, played }: MoveReview): Mistake | null {
+  if (grade !== "mistake" && grade !== "blunder") return null;
+  const move = game.moves[ply]!;
+  if (matesFor(best) && !matesFor(played)) return "missed mate";
+  if (matesAgainst(played) && !matesAgainst(best)) return "allowed mate";
   if (captureCheck(new Chess(move.after), move) >= P.minMaterial) return "hung a piece";
-  const wins = (line: string[]) => lineGain(move.before, line, P.lineLength, move.color) >= P.minMaterial;
-  if (wins(best.pv) && !wins(played.pv)) return "missed material";
+  const [could, did] = [best, played].map(({ pv }) => lineGain(move.before, pv, P.lineLength, move.color)) as [number, number];
   // Counted from before my move, so an even trade that I started isn't a loss.
-  const opponent = move.color === "w" ? "b" : "w";
-  if (lineGain(move.before, played.pv, P.lineLength + 1, opponent) >= P.minMaterial) return "allowed a tactic";
-  return "other";
+  const theirs = lineGain(move.before, played.pv, P.lineLength + 1, move.color === "w" ? "b" : "w");
+  // Winning a knight still misses something when a queen was there to take.
+  const missed = could > 0 ? could - did : 0;
+  if (missed >= P.minMaterial && could >= P.minMaterial) return "missed material";
+  if (theirs >= P.minMaterial) return "allowed a tactic";
+  if (missed >= P.pawn) return "missed a pawn";
+  if (theirs >= P.pawn) return "lost a pawn";
+  return "strategy";
 }
 
 /** Everything the patterns need from one reviewed game. */
@@ -133,5 +149,5 @@ export function gameFacts(id: string, game: Game, review: GameReview, side: Colo
     if (winningFrom === null && previous && previous.winBefore >= P.winning && winBefore >= P.winning) winningFrom = ply;
     previous = judged;
   }
-  return { id, side, outcome: outcomeFor(side, headers), family: review.opening.family, moves, winAtMove12, winningFrom };
+  return { id, side, outcome: outcomeFor(side, headers), family: describeOpening(headers) ?? review.opening.family, moves, winAtMove12, winningFrom };
 }

@@ -86,10 +86,18 @@ describe("mistake types", () => {
   const typeOf = (fen: string, san: string, best: Line, played: string, loss = 25, mate: number | null = null) =>
     facts(from(fen, `1. ${san}`), "w", { 0: { loss, best, played: line(played, mate) } }).moves[0]!.mistake;
 
-  it("is a missed mate whatever the grade, but not when the mate is still there", () => {
-    const fen = "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1";
-    expect(typeOf(fen, "h3", line("a1a8", 1), "h2h3 h7h6", 0.5)).toBe("missed mate");
-    expect(typeOf(fen, "h3", line("a1a8", 1), "h2h3 h7h6", 0, 2)).toBeNull();
+  const mating = "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1";
+  it("is a missed mate when the mate is gone", () => {
+    expect(typeOf(mating, "h3", line("a1a8", 1), "h2h3 h7h6")).toBe("missed mate");
+    expect(typeOf(mating, "h3", line("a1a8", 1), "h2h3 h7h6", 25, 2)).not.toBe("missed mate");
+  });
+  it("doesn't count a missed mate that chess.com wouldn't call a mistake", () => {
+    expect(typeOf(mating, "h3", line("a1a8", 1), "h2h3 h7h6", 0.5)).toBeNull();
+  });
+  it("is an allowed mate even when a piece hangs too, but not if the mate was coming anyway", () => {
+    const fen = "3rk3/8/8/8/8/8/8/Q5K1 w - - 0 1";
+    expect(typeOf(fen, "Qd4", line("a1a2 e8e7"), "a1d4 d8d4", 25, -3)).toBe("allowed mate");
+    expect(typeOf(fen, "Qd4", line("a1a2 e8e7", -5), "a1d4 d8d4", 25, -3)).toBe("hung a piece");
   });
   it("is a hung piece when the reply can win 2 or more", () => {
     expect(typeOf("3rk3/8/8/8/8/8/8/Q5K1 w - - 0 1", "Qd4", line("a1a2 e8e7"), "a1d4 d8d4")).toBe("hung a piece");
@@ -97,7 +105,7 @@ describe("mistake types", () => {
   it("is missed material when only the best line wins 2 or more", () => {
     const fen = "4k3/8/8/3n4/8/8/8/3RK3 w - - 0 1";
     expect(typeOf(fen, "Ke2", line("d1d5 e8e7"), "e1e2 d5f4 e2e3")).toBe("missed material");
-    expect(typeOf(fen, "Ke2", line("d1d5 e8e7"), "e1e2 e8e7 d1d5")).toBe("other");
+    expect(typeOf(fen, "Ke2", line("d1d5 e8e7"), "e1e2 e8e7 d1d5")).toBe("strategy");
   });
   it("is an allowed tactic when the line after my move wins them 2 or more", () => {
     // The knight forks the king and the rook, so nothing hangs yet right after my move.
@@ -105,10 +113,33 @@ describe("mistake types", () => {
     expect(typeOf(fen, "Kf1", line("e1d2 e8e7"), "e1f1 b4c2 f1e2 c2a1 e2d3")).toBe("allowed a tactic");
   });
   it("isn't an allowed tactic when I start an even trade", () => {
-    expect(typeOf("3rk3/8/8/8/8/8/8/3RK3 w - - 0 1", "Rxd8+", line("d1a1 e8e7"), "d1d8 e8d8 e1e2")).toBe("other");
+    expect(typeOf("3rk3/8/8/8/8/8/8/3RK3 w - - 0 1", "Rxd8+", line("d1a1 e8e7"), "d1d8 e8d8 e1e2")).toBe("strategy");
   });
-  it("only looks at Mistakes and Blunders otherwise", () => {
+  it("compares what the two lines win, so taking the smaller piece still misses material", () => {
+    const fork = "4k3/8/8/2q1n3/3P4/8/8/4K3 w - - 0 1";
+    expect(typeOf(fork, "dxe5", line("d4c5 e8e7"), "d4e5 c5e5 e1f1")).toBe("missed material");
+  });
+  it("puts a lone pawn with the tactics, but only when nothing bigger fits", () => {
+    const pawn = "4k3/8/8/3p4/8/8/3R4/4K3 w - - 0 1";
+    expect(typeOf(pawn, "Ke2", line("d2d5 e8e7"), "e1e2 e8e7 e2e3")).toBe("missed a pawn");
+    expect(typeOf("3rk3/8/8/8/8/8/3P4/4K3 w - - 0 1", "Kf2", line("e1e2 e8e7"), "e1f2 d8d2 f2e3")).toBe("lost a pawn");
+    // The best line wins a pawn, but the move played loses a rook to a fork.
+    const fork = "4k3/8/8/7p/1n6/8/8/R3K2R w - - 0 1";
+    expect(typeOf(fork, "Kf1", line("h1h5 e8e7"), "e1f1 b4c2 f1e2 c2a1 h1a1")).toBe("allowed a tactic");
+  });
+  it("only looks at Mistakes and Blunders", () => {
     expect(typeOf("3rk3/8/8/8/8/8/8/Q5K1 w - - 0 1", "Qd4", line("a1a2 e8e7"), "a1d4 d8d4", 9.9)).toBeNull();
+  });
+});
+
+describe("the opening's name", () => {
+  const family = (headers: string) => {
+    const game = parseGame(`${headers}\n\n1. e4 e5`);
+    return gameFacts("game", game, reviewOf(game, {}, "King's Pawn Game"), "w").family;
+  };
+  it("is chess.com's, or the openings set's for other games", () => {
+    expect(family('[ECOUrl "https://www.chess.com/openings/Kings-Pawn-Opening-1...e5"]')).toBe("King's Pawn Opening");
+    expect(family("")).toBe("King's Pawn Game");
   });
 });
 
@@ -185,6 +216,16 @@ describe("patterns", () => {
       { family: "Scotch Game", side: "w", games: 3, average: 3, results: { won: 1, drawn: 1, lost: 1 }, winAtMove12: 50, gamesAtMove12: 2 },
       { family: "Scotch Game", side: "b", games: 1, results: { won: 0, drawn: 0, lost: 1 }, winAtMove12: 20 },
     ]);
+  });
+
+  it("groups mistakes into tactics allowed, tactics missed and strategy, counting each game once", () => {
+    const made = (mistakes: MoveFact["mistake"][]) => {
+      const game = gameWith(mistakes.map(() => ["opening", 15]));
+      return { ...game, moves: game.moves.map((move, i) => ({ ...move, mistake: mistakes[i]! })) };
+    };
+    const { mistakes } = findPatterns([made(["hung a piece", "lost a pawn", null]), made(["hung a piece", "missed mate", "strategy"])]);
+    expect(mistakes.map(({ group, moves, games }) => [group, moves.length, games])).toEqual([["allowed", 3, 2], ["missed", 1, 1], ["strategy", 1, 1]]);
+    expect(mistakes[0]!.types.find(({ type }) => type === "hung a piece")).toMatchObject({ games: 2 });
   });
 
   it("finds the move that lost the most after I was winning, in games I didn't win", () => {

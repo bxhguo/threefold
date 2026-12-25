@@ -1,4 +1,5 @@
 import { type ChangeEvent, memo, useMemo, useRef, useState } from "react";
+import { adjustForRating } from "../analysis/accuracy.ts";
 import { DEPTH } from "../analysis/constants.ts";
 import { describeClock, describeDate, describeMonth, describeOpening, type Kind, KINDS, kindName, outcomeFor } from "../analysis/pgnFile.ts";
 import { library } from "../library/index.ts";
@@ -186,7 +187,7 @@ const Row = memo(function Row({ saved, headers, side, done, open }: MyGame & { d
         <br /><small>{about}</small>
       </span>
       <span className="score">
-        <Score saved={saved} color={side === "w" ? "white" : "black"} done={done} />
+        <Score saved={saved} color={side === "w" ? "white" : "black"} rating={side === "w" ? headers.WhiteElo : headers.BlackElo} done={done} />
         <small>{[describeClock(headers.TimeControl), describeDate(headers, true)].filter(Boolean).join(", ")}</small>
       </span>
     </button>
@@ -194,10 +195,10 @@ const Row = memo(function Row({ saved, headers, side, done, open }: MyGame & { d
 });
 
 /** One decimal for a Full review and "~" for a Quick one, as on the review page. */
-function Score({ saved, color, done }: { saved: SavedGame; color: "white" | "black"; done: number | undefined }) {
+function Score({ saved, color, rating, done }: { saved: SavedGame; color: "white" | "black"; rating: string | undefined; done: number | undefined }) {
   const show = (depth: number, write: (score: number) => string) => {
     const score = hasResult(saved, depth) ? saved.results[depth]!.accuracy[color] : null;
-    return score === null ? null : write(score);
+    return score === null ? null : write(adjustForRating(score, rating));
   };
   const score = show(DEPTH.full, (n) => n.toFixed(1)) ?? show(DEPTH.quick, (n) => `~${Math.round(n)}`);
   if (score) return <b>{score}</b>;

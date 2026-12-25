@@ -1,5 +1,6 @@
 import type { Color } from "chess.js";
 import { type MouseEvent, useEffect, useRef } from "react";
+import { adjustForRating } from "../analysis/accuracy.ts";
 import type { GameReview, MoveReview } from "../analysis/analyze.ts";
 import type { Game } from "../analysis/game.ts";
 import { deservesBetterMove, reasonFor, sanLine } from "../analysis/reasons.ts";
@@ -192,8 +193,9 @@ export function Summary({ game, review, side, state }: Omit<Shared, "ply" | "go"
   const players: Color[] = side === "b" ? ["b", "w"] : ["w", "b"];
   const estimate = state.stage !== "done";
   const accuracy = (color: Color) => {
-    const score = review?.accuracy[color === "w" ? "white" : "black"];
-    if (score === null || score === undefined) return "–";
+    const saved = review?.accuracy[color === "w" ? "white" : "black"];
+    if (saved === null || saved === undefined) return "–";
+    const score = adjustForRating(saved, color === "w" ? game.headers.WhiteElo : game.headers.BlackElo);
     return estimate ? `~${Math.round(score)}` : score.toFixed(1);
   };
   const name = (color: Color) => (color === "w" ? game.headers.White : game.headers.Black) || (color === "w" ? "White" : "Black");

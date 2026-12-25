@@ -29,11 +29,14 @@ export const verdict: Record<MarkId, string> = {
 };
 
 export const mistakeName: Record<Mistake, string> = {
-  "missed mate": "Missed a forced mate",
+  "allowed mate": "Allowed checkmate",
   "hung a piece": "Hung a piece",
+  "allowed a tactic": "Lost material to a tactic",
+  "lost a pawn": "Lost a pawn",
+  "missed mate": "Missed checkmate",
   "missed material": "Missed winning material",
-  "allowed a tactic": "Allowed a tactic",
-  other: "Something else",
+  "missed a pawn": "Missed winning a pawn",
+  strategy: "Strategy",
 };
 
 export function formatClock(seconds: number): string {
