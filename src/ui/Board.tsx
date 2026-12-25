@@ -1,6 +1,6 @@
 import type { Color } from "chess.js";
 import { Chessboard, type ChessboardOptions } from "react-chessboard";
-import { boardPieces, Glyph, type MarkId } from "./art.tsx";
+import { boardPieces, Glyph, type MarkId, Piece } from "./art.tsx";
 
 const NOTATION = { fontSize: "clamp(9px, 1.2vw, 11px)", fontWeight: 600, lineHeight: 1 } as const;
 
@@ -56,6 +56,34 @@ export function Board({ fen, bottom, last, mark, better }: BoardProps) {
         {better && <Arrow from={at(better.slice(0, 2))} to={at(better.slice(2, 4))} />}
       </svg>
     </div>
+  );
+}
+
+const DARK = Array.from({ length: 64 }, (_, i) => [i % 8, i >> 3] as const).filter(([x, y]) => (x + y) % 2);
+
+/** A small still picture of a position, seen from one side, with the move played marked and a better one drawn as an arrow. */
+export function StillBoard({ fen, bottom, played, better }: { fen: string; bottom: Color; played: string; better?: string }) {
+  const turn = ([x, y]: readonly [number, number]): [number, number] => (bottom === "w" ? [x, y] : [7 - x, 7 - y]);
+  const at = (square: string) => turn([square.charCodeAt(0) - 97, 8 - Number(square[1])]);
+  const pieces = fen.split(" ")[0]!.split("/").flatMap((row, y) => {
+    let x = 0;
+    return [...row].flatMap((char) => {
+      if (/\d/.test(char)) return (x += Number(char)), [];
+      return [{ code: (char === char.toUpperCase() ? "w" : "b") + char.toUpperCase(), at: turn([x++, y]) }];
+    });
+  });
+  return (
+    <svg className="still" viewBox="0 0 800 800" aria-hidden="true">
+      <path fill="#e8eaf3" d="M0 0h800v800H0z" />
+      <path fill="#a6afd0" d={DARK.map(([x, y]) => `M${x * 100} ${y * 100}h100v100h-100z`).join("")} />
+      {[played.slice(0, 2), played.slice(2, 4)].map((square) => (
+        <rect key={square} x={at(square)[0] * 100} y={at(square)[1] * 100} width="100" height="100" fill={isLight(square) ? "#ffe992" : "#ecca5c"} />
+      ))}
+      {pieces.map(({ code, at: [x, y] }) => (
+        <svg key={`${x}${y}`} x={x * 100} y={y * 100} width="100" height="100"><Piece code={code} /></svg>
+      ))}
+      {better && <Arrow from={at(better.slice(0, 2))} to={at(better.slice(2, 4))} />}
+    </svg>
   );
 }
 

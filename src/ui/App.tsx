@@ -7,6 +7,8 @@ import { library } from "../library/index.ts";
 import { Logo } from "./art.tsx";
 import { AddGames, PickGame, PickSide } from "./Entry.tsx";
 import { MyGames } from "./MyGames.tsx";
+import { Patterns } from "./Patterns.tsx";
+import { type PositionList, Positions } from "./Positions.tsx";
 import { Review } from "./Review.tsx";
 import { useLibrary } from "./useLibrary.ts";
 
@@ -16,7 +18,10 @@ type Screen =
   | { name: "add" }
   | { name: "pick"; games: string[]; source: string }
   | { name: "side"; game: Game; pgn: string }
-  | { name: "review"; game: Game; pgn: string; side: Color | null };
+  | { name: "patterns" }
+  /** The moves behind one of the patterns. */
+  | { name: "positions"; list: PositionList }
+  | { name: "review"; game: Game; pgn: string; side: Color | null; start?: number };
 
 /** The screens opened so far, tied to the browser's history so its back button works. */
 function useScreens(): [Screen, number, (screen: Screen) => void] {
@@ -59,12 +64,15 @@ export function App() {
   const [kind, setKind] = useState<Kind | null>(null);
   const home = () => show({ name: "home" });
 
-  const open = (pgn: string): string | null => {
+  const patterns = () => show({ name: "patterns" });
+
+  /** @param start half-moves to have played when it opens */
+  const open = (pgn: string, start?: number): string | null => {
     const loaded = loadGame(pgn);
     if ("error" in loaded) return loaded.error;
     const { game } = loaded;
     const side = library.sideOf(gameKey(game), game.headers);
-    show(side ? { name: "review", game, pgn, side } : { name: "side", game, pgn });
+    show(side ? { name: "review", game, pgn, side, start } : { name: "side", game, pgn });
     return null;
   };
 
@@ -76,14 +84,17 @@ export function App() {
         <button className="home" onClick={home} aria-label="Threefold, my games"><Logo /></button>
         <div className="about">{screen.name === "review" && describeGame(screen.game)}</div>
         {screen.name !== "home" && !empty && <button className="btn" onClick={home}>My games</button>}
-        {!adding && state.ready && <button className="btn" onClick={() => show({ name: "add" })}>Add games</button>}
+        {screen.name !== "patterns" && !empty && state.ready && <button className="btn wide" onClick={patterns}>Patterns</button>}
+        {!adding && state.ready && <button className={`btn${screen.name === "home" ? "" : " wide"}`} onClick={() => show({ name: "add" })}>Add games</button>}
       </header>
       {screen.name === "home" && !state.ready && <main className="enter" aria-busy="true" />}
-      {screen.name === "home" && state.ready && !empty && <MyGames state={state} kind={kind} setKind={setKind} open={(saved) => open(saved.pgn)} />}
+      {screen.name === "home" && state.ready && !empty && <MyGames state={state} kind={kind} setKind={setKind} open={(saved) => open(saved.pgn)} showPatterns={patterns} />}
+      {screen.name === "patterns" && <Patterns state={state} kind={kind} setKind={setKind} show={(list) => show({ name: "positions", list })} />}
+      {screen.name === "positions" && <Positions list={screen.list} games={state.games} open={open} />}
       {adding && state.ready && <AddGames state={state} open={open} pick={(games, source) => show({ name: "pick", games, source })} started={screen.name === "home" ? () => {} : home} />}
       {screen.name === "pick" && <PickGame games={screen.games} source={screen.source} usernames={state.usernames} open={open} />}
       {screen.name === "side" && <PickSide game={screen.game} usernames={state.usernames} choose={(side) => show({ ...screen, name: "review", side })} />}
-      {screen.name === "review" && <Review key={index} game={screen.game} pgn={screen.pgn} side={screen.side} />}
+      {screen.name === "review" && <Review key={index} game={screen.game} pgn={screen.pgn} side={screen.side} start={screen.start} />}
     </>
   );
 }

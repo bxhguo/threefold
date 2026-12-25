@@ -46,7 +46,7 @@ export function Graph({ game, review, ply, go, errors }: Shared & { errors: numb
   );
 }
 
-function LineText({ sans, ply, first, strong }: { sans: string[]; ply: number; first: Color; strong?: boolean }) {
+export function LineText({ sans, ply, first, strong }: { sans: string[]; ply: number; first: Color; strong?: boolean }) {
   return sans.map((san, i) => {
     const number = moveNumber(ply + i, first);
     return (

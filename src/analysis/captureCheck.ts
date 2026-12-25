@@ -4,7 +4,7 @@ import { PIECE_VALUES } from "./constants.ts";
 export const pieceValue = (piece: PieceSymbol | undefined) =>
   piece === undefined || piece === "k" ? 0 : PIECE_VALUES[piece];
 
-const promotionGain = ({ promotion }: Pick<Move, "promotion">) => (promotion ? pieceValue(promotion) - pieceValue("p") : 0);
+export const promotionGain = ({ promotion }: Pick<Move, "promotion">) => (promotion ? pieceValue(promotion) - pieceValue("p") : 0);
 
 const attackerCost = (move: Move) => (move.piece === "k" ? Infinity : pieceValue(move.piece));
 
@@ -15,9 +15,11 @@ const attackerCost = (move: Move) => (move.piece === "k" ? Infinity : pieceValue
  */
 export function exchangeGain(chess: Chess, square: Square): number {
   const target = chess.get(square);
-  if (!target || !chess.attackers(square, chess.turn()).length) return 0;
+  if (!target) return 0;
+  // Asking for the attackers' moves alone is much faster than listing every legal move.
   const captures = chess
-    .moves({ verbose: true })
+    .attackers(square, chess.turn())
+    .flatMap((from) => chess.moves({ square: from, verbose: true }))
     .filter((m) => m.to === square && m.captured && (!m.promotion || m.promotion === "q"));
   if (!captures.length) return 0;
   const capture = captures.reduce((a, b) => (attackerCost(b) < attackerCost(a) ? b : a));

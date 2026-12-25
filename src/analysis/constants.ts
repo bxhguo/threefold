@@ -66,6 +66,31 @@ export const REASONS = {
   minMaterial: 2,
 };
 
+/** The patterns page. */
+export const PATTERNS = {
+  /** Averages only count positions where my win chance was in this range. Won and lost ones would hide weaknesses. */
+  minWin: 10,
+  maxWin: 90,
+  /** The most knights, bishops, rooks and queens on the board, both sides together, in an endgame. */
+  endgamePieces: 6,
+  /** The last move that can count as the opening. */
+  openingMoves: 12,
+  /** Shares of the starting time: plenty is over the first, short is under the second. */
+  plentyOfTime: 0.5,
+  shortOfTime: 0.2,
+  /** A winning position is this win chance or more on two of my moves in a row. */
+  winning: 85,
+  /** Mistake types: material that counts as won or left hanging, and how many half-moves the engine line gets to win it. */
+  minMaterial: 2,
+  lineLength: 5,
+  /** Findings from fewer games than this are hidden. */
+  minGames: 10,
+  leaks: 3,
+  strengths: 2,
+  /** A finding this many standard errors or more from my usual isn't likely to be chance. */
+  clearFrom: 2,
+};
+
 /** Importing leaves out games that ended before White's fifth move. */
 export const MIN_PLIES = 9;
 

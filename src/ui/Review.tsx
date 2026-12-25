@@ -32,11 +32,19 @@ const Icon = ({ label, d, far, ...rest }: { label: string; d: string; far?: bool
   </button>
 );
 
-/** @param side the side I played, or null to review the game without taking one */
-export function Review({ game, pgn, side }: { game: Game; pgn: string; side: Color | null }) {
+interface Props {
+  game: Game;
+  pgn: string;
+  /** The side I played, or null to review the game without taking one. */
+  side: Color | null;
+  /** Half-moves already played when the page opens. */
+  start?: number;
+}
+
+export function Review({ game, pgn, side, start = 0 }: Props) {
   const { retry, ...state } = useReview(game, pgn, side);
   const { review } = state;
-  const [ply, setPly] = useState(0);
+  const [ply, setPly] = useState(start);
   const [bottom, setBottom] = useState<Color>(side ?? "w");
   const total = game.moves.length;
   const go = useCallback((to: number) => setPly(Math.max(0, Math.min(total, to))), [total]);

@@ -4,8 +4,7 @@ import { describeClock, describeDate, describeMonth, describeOpening, type Kind,
 import { library } from "../library/index.ts";
 import { type ImportState, type LibraryState, type MyGame, needsReview } from "../library/library.ts";
 import { hasResult, type SavedGame } from "../library/saved.ts";
-
-const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? "" : "s"}`;
+import { count } from "./words.ts";
 
 interface Props {
   state: LibraryState;
@@ -14,13 +13,31 @@ interface Props {
   setKind: (kind: Kind) => void;
   /** Opens a game. Returns what is wrong with it, or null if it opened. */
   open: (game: SavedGame) => string | null;
+  showPatterns: () => void;
 }
 
-/** Bullet, blitz, rapid and daily never share a list, because they are played so differently. */
-export function MyGames({ state, kind, setKind, open }: Props) {
+interface KindGames {
+  id: Kind;
+  games: MyGame[];
+}
+
+/** Bullet, blitz, rapid and daily are never mixed, because they are played so differently. */
+export function byKind(games: MyGame[], wanted: Kind | null): { kinds: KindGames[]; shown: KindGames | undefined } {
+  const kinds = KINDS.map((id) => ({ id, games: games.filter(({ saved }) => saved.kind === id) })).filter(({ games }) => games.length);
+  return { kinds, shown: kinds.find(({ id }) => id === wanted) ?? [...kinds].sort((a, b) => b.games.length - a.games.length)[0] };
+}
+
+export const KindTabs = ({ kinds, shown, setKind }: { kinds: KindGames[]; shown: Kind; setKind: (kind: Kind) => void }) => (
+  <div className="kinds" role="group" aria-label="Time control">
+    {kinds.map(({ id, games }) => (
+      <button key={id} aria-pressed={id === shown} onClick={() => setKind(id)}>{kindName[id]} <small>{games.length}</small></button>
+    ))}
+  </div>
+);
+
+export function MyGames({ state, kind, setKind, open, showPatterns }: Props) {
   const [problem, setProblem] = useState<string | null>(null);
-  const kinds = KINDS.map((id) => ({ id, games: state.games.filter(({ saved }) => saved.kind === id) })).filter(({ games }) => games.length);
-  const shown = kinds.find(({ id }) => id === kind) ?? [...kinds].sort((a, b) => b.games.length - a.games.length)[0];
+  const { kinds, shown } = byKind(state.games, kind);
 
   return (
     <main className="enter mine">
@@ -31,10 +48,9 @@ export function MyGames({ state, kind, setKind, open }: Props) {
       {problem && <p className="problem" role="alert">{problem}</p>}
       {shown && (
         <>
-          <div className="kinds" role="group" aria-label="Time control">
-            {kinds.map(({ id, games }) => (
-              <button key={id} aria-pressed={id === shown.id} onClick={() => setKind(id)}>{kindName[id]} <small>{games.length}</small></button>
-            ))}
+          <div className="choose">
+            <KindTabs kinds={kinds} shown={shown.id} setKind={setKind} />
+            <button className="btn main" onClick={showPatterns}>{kindName[shown.id]} patterns</button>
           </div>
           <GameList games={shown.games} active={state.active} open={(saved) => setProblem(open(saved))} />
         </>

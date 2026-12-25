@@ -1,9 +1,12 @@
 import type { Color } from "chess.js";
 import type { MoveReview } from "../analysis/analyze.ts";
+import type { Mistake } from "../patterns/facts.ts";
 import type { MarkId } from "./art.tsx";
 
+export const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? "" : "s"}`;
+
 export const markOf = (move: MoveReview): MarkId => move.label ?? move.grade;
-export const isError = (move: MoveReview) => move.grade === "mistake" || move.grade === "blunder";
+export const isError = (move: Pick<MoveReview, "grade">) => move.grade === "mistake" || move.grade === "blunder";
 
 /** The number written before a half-move: "8." for White and "8..." for Black. */
 export const moveNumber = (ply: number, first: Color) => {
@@ -23,6 +26,14 @@ export const verdict: Record<MarkId, string> = {
   mistake: "is a mistake",
   blunder: "is a blunder",
   miss: "is a miss",
+};
+
+export const mistakeName: Record<Mistake, string> = {
+  "missed mate": "Missed a forced mate",
+  "hung a piece": "Hung a piece",
+  "missed material": "Missed winning material",
+  "allowed a tactic": "Allowed a tactic",
+  other: "Something else",
 };
 
 export function formatClock(seconds: number): string {
