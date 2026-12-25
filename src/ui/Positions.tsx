@@ -3,6 +3,7 @@ import { describeDate, describeResult } from "../analysis/pgnFile.ts";
 import { sanLine } from "../analysis/reasons.ts";
 import type { MyGame } from "../library/library.ts";
 import type { MoveFact } from "../patterns/facts.ts";
+import type { Pattern } from "../practice/queue.ts";
 import { Mark } from "./art.tsx";
 import { StillBoard } from "./Board.tsx";
 import { LineText } from "./Panel.tsx";
@@ -10,6 +11,8 @@ import { count, mistakeName } from "./words.ts";
 
 export interface PositionList {
   title: string;
+  /** What they have in common, to practise it. */
+  pattern: Pattern;
   about: string;
   moves: MoveFact[];
   /** Says how each game ended. */
@@ -27,14 +30,16 @@ interface Props {
   games: MyGame[];
   /** Opens a game with this many half-moves played. Returns what is wrong with it, or null if it opened. */
   open: (pgn: string, start: number) => string | null;
+  practise: (pattern: Pattern) => void;
 }
 
 /** The moves behind one finding, worst first, so they can be checked. */
-export function Positions({ list, games, open }: Props) {
+export function Positions({ list, games, open, practise }: Props) {
   const [showing, setShowing] = useState(list.showing ?? PAGE);
   const [problem, setProblem] = useState<string | null>(null);
   const [moves] = useState(() => [...list.moves].sort((a, b) => b.loss - a.loss));
   const byId = new Map(games.map((game) => [game.saved.id, game]));
+  const puzzles = moves.filter(({ gameId, ply }) => byId.get(gameId)?.saved.puzzles?.found.some((puzzle) => puzzle.ply === ply)).length;
   const more = () => {
     list.showing = showing + PAGE;
     setShowing(list.showing);
@@ -45,6 +50,7 @@ export function Positions({ list, games, open }: Props) {
       <p>{list.about}</p>
       <p><small>Biggest losses first. The grades come from the Quick review, so the Full check that starts when you open a game can change them.</small></p>
       {problem && <p className="problem" role="alert">{problem}</p>}
+      {puzzles > 0 && <button className="btn main" onClick={() => practise(list.pattern)}>Practise {count(puzzles, "puzzle")} from these</button>}
       <section className="list">
         {moves.slice(0, showing).map((fact) => {
           const game = byId.get(fact.gameId);

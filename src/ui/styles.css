@@ -117,6 +117,22 @@ button { cursor: pointer; touch-action: manipulation; background: none; border: 
 .positions .lines { display: grid; gap: 3px }
 .positions > .btn { margin-top: 14px } .positions > .btn small { font-weight: 400; color: var(--ink2) }
 
+/* Practice */
+.practice .choose { margin-top: 12px }
+.practice .filter { display: flex; align-items: center; gap: 10px; margin-top: 12px } .practice .filter label { margin: 0 } .practice .filter select { flex: 1; max-width: 420px }
+.practice .standing { margin-top: 10px; color: var(--ink2) } .practice .standing b { color: var(--ink) } .practice .standing small { font-size: 14px }
+.practice .box p { margin-top: 5px }
+.link { text-decoration: underline; font-weight: 600; color: var(--ink) }
+.solving.enter { --b: min(calc(100dvh - 84px), 54vw); max-width: none; margin: 0; display: grid; grid-template: "board pick" auto "board sheet" 1fr / var(--b) minmax(0, 470px); gap: 18px 26px; padding: 8px 20px 24px; justify-content: center; align-items: start }
+.solving .pick { grid-area: pick } .solving .board { grid-area: board } .solving h1 { font-size: 28px }
+.solving .sheet { grid-area: sheet; display: block; height: auto }
+.solving .card { border: 0; min-height: 250px; display: flex; flex-direction: column } .solving .card small { margin-top: 10px; color: var(--ink2); font-size: 14px } .solving .card p b { font-weight: 650 }
+.solving .card .row { margin-top: auto; padding-top: 16px } .solving .card .row .btn { margin: 0 }
+.solving .side { width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--ink) } .solving .side.b { background: var(--ink) } .solving .side.w { background: #fff }
+.overlay .target { fill: #1f2350; opacity: .38 } .overlay .take { fill: none; stroke: #1f2350; stroke-width: 10 }
+.promote { position: absolute; z-index: 6; inset: 0; margin: auto; width: 84%; height: 24%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2%; padding: 2%; background: var(--sheet); border-radius: 8px; box-shadow: 0 0 0 2px var(--ink), 0 6px 30px #1f235066 }
+.promote button { border-radius: 6px } .promote button:hover { background: var(--canary) }
+
 /* Getting a game in */
 .enter { max-width: 720px; margin: 3vh auto 40px; padding: 0 20px }
 .enter h1 { font-size: 34px; line-height: 1.1; font-weight: 740; font-stretch: 108%; letter-spacing: -.02em }
@@ -140,6 +156,7 @@ button { cursor: pointer; touch-action: manipulation; background: none; border: 
 .enter .work > :first-child { flex: 1 1 200px; max-width: none } .work .row { margin: 0 } .work b { font-weight: 650 }
 .work small { display: block; margin-top: 7px; color: var(--ink2); font-size: 14px }
 .choose { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 22px }
+.ways { display: flex; gap: 8px }
 .kinds { display: flex; flex-wrap: wrap; gap: 6px }
 .kinds button { padding: 6px 13px; border-radius: 6px; font-weight: 600 }
 .kinds button:hover { background: var(--sheet) }
@@ -209,7 +226,8 @@ progress::-webkit-progress-bar { background: var(--rule) } progress::-webkit-pro
   .enter { padding: 0 14px } .enter h1 { font-size: 28px } .sides { grid-template-columns: 1fr }
   .btn { min-height: 40px }
   .enter select, .import input { font-size: 16px; height: 44px } .import .pair { flex-wrap: wrap } .import .pair input { flex-basis: 100% } .import .pair .btn { height: 44px }
-  .choose .btn { flex: 1 1 auto }
+  .choose .btn { flex: 1 1 auto } .ways { flex: 1 1 100% }
+  .solving.enter { --b: min(100vw, calc(100dvh - 300px)); display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0 0 28px } .solving .board { order: -2; align-self: center } .solving .sheet { order: -1; border-radius: 0 } .solving .pick { padding: 18px 14px 0 } .solving .card { min-height: 0 } .solving .card .row .btn { flex: 1 1 auto; min-height: 46px }
   .positions .list button { grid-template-columns: 112px minmax(0, 1fr); gap: 12px; padding: 12px 14px } .positions .move > span { margin-left: 0; flex-basis: 100% }
   .patterns .bars button { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px } .patterns .bars .track { grid-row: 2; grid-column: 1 / -1 } .patterns .list p { padding-inline: 14px } .patterns .bars p.kind { padding-left: 30px }
   .list button { grid-template-columns: 54px minmax(0, 1fr) auto; gap: 3px 11px; padding: 11px 14px } .list h2 { padding-inline: 14px } .kinds button { min-height: 42px }

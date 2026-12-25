@@ -3,6 +3,8 @@ import type { GameReview } from "../analysis/analyze.ts";
 import { ENGINE, SAVED_LINE } from "../analysis/constants.ts";
 import type { Kind } from "../analysis/pgnFile.ts";
 import type { Line } from "../engine/engine.ts";
+import type { PuzzleCheck } from "../practice/puzzles.ts";
+import type { Progress } from "../practice/schedule.ts";
 
 /** What the list needs to know about a finished review, without loading the review itself. */
 export interface ResultNote {
@@ -24,6 +26,10 @@ export interface SavedGame {
   results: Record<number, ResultNote>;
   /** Why the engine couldn't review it. */
   problem?: string;
+  /** My mistakes that make puzzles, once they've been looked for. */
+  puzzles?: PuzzleCheck;
+  /** How practice is going, by the half-move each puzzle is at. */
+  practice?: Record<number, Progress>;
 }
 
 /** A finished import has no months left. */
@@ -52,7 +58,8 @@ export interface Store {
    * The settings are saved in the same step, so closing the tab can't separate the two.
    */
   addGames(games: SavedGame[], settings?: (added: SavedGame[]) => Partial<Settings>): Promise<SavedGame[]>;
-  setProblem(id: string, problem: string): Promise<SavedGame | undefined>;
+  /** Changes a saved game in one step, so nothing written by another tab gets lost. Gives nothing when it isn't there. */
+  change(id: string, to: (game: SavedGame) => SavedGame): Promise<SavedGame | undefined>;
   /** Saves a review and its note, and returns the updated game. */
   saveReview(id: string, review: GameReview): Promise<SavedGame | undefined>;
   review(id: string, depth: number): Promise<GameReview | undefined>;

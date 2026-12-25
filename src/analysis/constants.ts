@@ -16,6 +16,8 @@ export const DEPTH = {
   full: 18,
   /** The MultiPV 2 search that Great needs, whatever depth the game ran at. */
   secondBest: 14,
+  /** Finding puzzles, which is a MultiPV 2 search too, and checking answers to them. */
+  practice: 14,
 };
 
 /** A move gets the first grade whose limit its loss is under; otherwise it is a Blunder. */
@@ -90,6 +92,16 @@ export const PATTERNS = {
   strengths: 2,
   /** A finding this many standard errors or more from my usual isn't likely to be chance. */
   clearFrom: 2,
+};
+
+/** The practice page. */
+export const PRACTICE = {
+  /** A mistake makes a puzzle when the best move beats the second best by this much win chance. */
+  minGap: 10,
+  /** An answer that loses less than this is right. */
+  maxLoss: 2,
+  /** Days until a puzzle comes back after each time it's solved. After the last one it retires. */
+  days: [1, 3, 7],
 };
 
 /** Importing leaves out games that ended before White's fifth move. */

@@ -1,5 +1,5 @@
 import { Chess, type Color } from "chess.js";
-import type { GameReview, Grade, MoveReview } from "../analysis/analyze.ts";
+import { type GameReview, type Grade, isError, type MoveReview } from "../analysis/analyze.ts";
 import { captureCheck, pieceValue, promotionGain } from "../analysis/captureCheck.ts";
 import { PATTERNS as P } from "../analysis/constants.ts";
 import type { Game } from "../analysis/game.ts";
@@ -93,8 +93,9 @@ const matesFor = ({ mate }: Line) => mate !== null && mate > 0;
 const matesAgainst = ({ mate }: Line) => mate !== null && mate < 0;
 
 /** The first type that fits a Mistake or Blunder. Mates come first, then whole pieces, then pawns. */
-function mistakeType(game: Game, { ply, grade, best, played }: MoveReview): Mistake | null {
-  if (grade !== "mistake" && grade !== "blunder") return null;
+function mistakeType(game: Game, review: MoveReview): Mistake | null {
+  if (!isError(review)) return null;
+  const { ply, best, played } = review;
   const move = game.moves[ply]!;
   if (matesFor(best) && !matesFor(played)) return "missed mate";
   if (matesAgainst(played) && !matesAgainst(best)) return "allowed mate";

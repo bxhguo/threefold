@@ -3,7 +3,7 @@ import { adjustForRating } from "../analysis/accuracy.ts";
 import { DEPTH } from "../analysis/constants.ts";
 import { describeClock, describeDate, describeMonth, describeOpening, type Kind, KINDS, kindName, outcomeFor } from "../analysis/pgnFile.ts";
 import { library } from "../library/index.ts";
-import { type ImportState, type LibraryState, type MyGame, needsReview } from "../library/library.ts";
+import { type ImportState, type LibraryState, type MyGame, needsPuzzles, needsReview } from "../library/library.ts";
 import { hasResult, type SavedGame } from "../library/saved.ts";
 import { count } from "./words.ts";
 
@@ -15,6 +15,7 @@ interface Props {
   /** Opens a game. Returns what is wrong with it, or null if it opened. */
   open: (game: SavedGame) => string | null;
   showPatterns: () => void;
+  practise: () => void;
 }
 
 interface KindGames {
@@ -36,7 +37,7 @@ export const KindTabs = ({ kinds, shown, setKind }: { kinds: KindGames[]; shown:
   </div>
 );
 
-export function MyGames({ state, kind, setKind, open, showPatterns }: Props) {
+export function MyGames({ state, kind, setKind, open, showPatterns, practise }: Props) {
   const [problem, setProblem] = useState<string | null>(null);
   const { kinds, shown } = byKind(state.games, kind);
 
@@ -51,7 +52,10 @@ export function MyGames({ state, kind, setKind, open, showPatterns }: Props) {
         <>
           <div className="choose">
             <KindTabs kinds={kinds} shown={shown.id} setKind={setKind} />
-            <button className="btn main" onClick={showPatterns}>{kindName[shown.id]} patterns</button>
+            <div className="ways">
+              <button className="btn" onClick={practise}>Practice</button>
+              <button className="btn main" onClick={showPatterns}>{kindName[shown.id]} patterns</button>
+            </div>
           </div>
           <GameList games={shown.games} active={state.active} open={(saved) => setProblem(open(saved))} />
         </>
@@ -127,7 +131,13 @@ function Reviewing({ state }: { state: LibraryState }) {
   const done = total - waiting.length - failed;
   const failures = failed > 0 && ` ${count(failed, "game")} couldn't be reviewed. Open ${failed === 1 ? "it" : "one"} to try again.`;
   if (!waiting.length) {
-    return <p>{failed ? <>{done} of {total} games are reviewed.{failures}</> : total === 1 ? "Your game is reviewed." : `All ${total} games are reviewed.`}</p>;
+    const looking = paused || problem ? 0 : games.filter(needsPuzzles).length;
+    return (
+      <p>
+        {failed ? <>{done} of {total} games are reviewed.{failures}</> : total === 1 ? "Your game is reviewed." : `All ${total} games are reviewed.`}
+        {looking > 0 && ` Looking for puzzles in ${count(looking, "game")}.`}
+      </p>
+    );
   }
 
   const plies = games.reduce((sum, { saved }) => sum + saved.plies, 0);

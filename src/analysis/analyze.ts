@@ -1,5 +1,5 @@
 import { Chess, type Color } from "chess.js";
-import type { Engine, Line } from "../engine/engine.ts";
+import type { Engine, Line, Position } from "../engine/engine.ts";
 import { gameAccuracy } from "./accuracy.ts";
 import { findOpening, type Opening } from "./book.ts";
 import { CP_LIMIT, DEPTH, ENGINE, GRADE_LIMITS } from "./constants.ts";
@@ -38,6 +38,11 @@ export interface GameReview {
   opening: Opening;
 }
 
+export const isError = (move: Pick<MoveReview, "grade">) => move.grade === "mistake" || move.grade === "blunder";
+
+/** Where a move was played, with the moves that led there. */
+export const positionBefore = (game: Game, ply: number): Position => ({ startFen: game.startFen, moves: game.moves.slice(0, ply).map(uci) });
+
 export interface AnalyzeOptions {
   depth: number;
   /** Search for second-best moves, which Great needs. Only for games that get opened. */
@@ -56,7 +61,6 @@ export function gradeFor(loss: number, isBest: boolean): Grade {
 export async function analyzeGame(game: Game, engine: Engine, options: AnalyzeOptions): Promise<GameReview> {
   const { depth, checkGreat = false, signal, onProgress, pause } = options;
   const played = game.moves.map(uci);
-  const positionBefore = (ply: number) => ({ startFen: game.startFen, moves: played.slice(0, ply) });
   const opening = game.startFen
     ? { plies: 0, name: null, family: null }
     : findOpening(game.moves.map((m) => m.after));
@@ -67,7 +71,7 @@ export async function analyzeGame(game: Game, engine: Engine, options: AnalyzeOp
 
   for (const [ply, move] of game.moves.entries()) {
     await pause?.();
-    const [best] = await engine.search(positionBefore(ply), { depth, signal }) as [Line];
+    const [best] = await engine.search(positionBefore(game, ply), { depth, signal }) as [Line];
     const winBefore = winChance(best.cp);
     let line = best;
     let loss = 0;
@@ -76,7 +80,7 @@ export async function analyzeGame(game: Game, engine: Engine, options: AnalyzeOp
     if (isMate) {
       line = { cp: CP_LIMIT, mate: 1, pv: [played[ply]!] };
     } else if (!isBest) {
-      [line] = await engine.search(positionBefore(ply), { depth, searchMoves: [played[ply]!], signal }) as [Line];
+      [line] = await engine.search(positionBefore(game, ply), { depth, searchMoves: [played[ply]!], signal }) as [Line];
       loss = Math.max(0, winBefore - winChance(line.cp));
     }
     whiteWin.push(move.color === "w" ? winBefore : 100 - winBefore);
@@ -118,7 +122,7 @@ export async function analyzeGame(game: Game, engine: Engine, options: AnalyzeOp
   }
 
   async function isGreat(ply: number): Promise<boolean> {
-    const [first, second] = await engine.search(positionBefore(ply), { depth: DEPTH.secondBest, multiPv: 2, signal });
+    const [first, second] = await engine.search(positionBefore(game, ply), { depth: DEPTH.secondBest, multiPv: 2, signal });
     if (!first || !second || first.pv[0] !== played[ply]) return false;
     return isOnlyGoodMove(winChance(first.cp), winChance(second.cp));
   }

@@ -1,12 +1,12 @@
 import type { Color } from "chess.js";
 import { type MouseEvent, useEffect, useRef } from "react";
 import { adjustForRating } from "../analysis/accuracy.ts";
-import type { GameReview, MoveReview } from "../analysis/analyze.ts";
+import { type GameReview, isError, type MoveReview } from "../analysis/analyze.ts";
 import type { Game } from "../analysis/game.ts";
 import { deservesBetterMove, reasonFor, sanLine } from "../analysis/reasons.ts";
 import { Mark, markIds, markName } from "./art.tsx";
 import type { ReviewState } from "./useReview.ts";
-import { isError, markOf, moveNumber, verdict } from "./words.ts";
+import { markOf, moveNumber, verdict } from "./words.ts";
 
 /** Half-moves shown from each engine line. */
 const LINE_LENGTH = 5;

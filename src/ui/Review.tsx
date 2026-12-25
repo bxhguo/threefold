@@ -1,12 +1,13 @@
 import type { Color } from "chess.js";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isError } from "../analysis/analyze.ts";
 import type { Game } from "../analysis/game.ts";
 import { startingClock } from "../analysis/pgnFile.ts";
 import { deservesBetterMove } from "../analysis/reasons.ts";
 import { Board, EvalBar } from "./Board.tsx";
 import { Graph, MoveCard, MoveList, Summary } from "./Panel.tsx";
 import { useReview } from "./useReview.ts";
-import { formatClock, isError, markOf } from "./words.ts";
+import { formatClock, markOf } from "./words.ts";
 
 const LOW_CLOCK = 30;
 

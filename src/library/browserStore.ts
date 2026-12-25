@@ -63,11 +63,11 @@ export class BrowserStore implements Store {
     });
   }
 
-  setProblem(id: string, problem: string) {
+  change(id: string, to: (game: SavedGame) => SavedGame) {
     return this.write(async (stores) => {
       const game = await answer<SavedGame | undefined>(stores.games.get(id));
       if (!game) return undefined;
-      const next = { ...game, problem };
+      const next = to(game);
       stores.games.put(next);
       return next;
     });

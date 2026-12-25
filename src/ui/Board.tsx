@@ -1,5 +1,7 @@
-import type { Color } from "chess.js";
+import { Chess, type Color } from "chess.js";
+import { useMemo, useState } from "react";
 import { Chessboard, type ChessboardOptions } from "react-chessboard";
+import { uci } from "../analysis/game.ts";
 import { boardPieces, Glyph, type MarkId, Piece } from "./art.tsx";
 
 const NOTATION = { fontSize: "clamp(9px, 1.2vw, 11px)", fontWeight: 600, lineHeight: 1 } as const;
@@ -28,9 +30,29 @@ interface BoardProps {
   mark?: MarkId;
   /** The better move, drawn as an arrow. */
   better?: string;
+  /** Lets the side to move play, by dragging a piece or by choosing it and then a square. Gets the move in UCI notation. */
+  play?: (move: string) => void;
 }
 
-export function Board({ fen, bottom, last, mark, better }: BoardProps) {
+export function Board({ fen, bottom, last, mark, better, play }: BoardProps) {
+  const legal = useMemo(() => (play ? new Chess(fen).moves({ verbose: true }) : []), [fen, !play]);
+  const [chosen, choose] = useState<string | null>(null);
+  /** A pawn move to the last rank, waiting for a piece to be picked. */
+  const [promoting, promote] = useState<{ from: string; to: string } | null>(null);
+  const picked = play && legal.some((move) => move.from === chosen) ? chosen : null;
+  const attempt = (start: string, end: string): boolean => {
+    const moves = legal.filter((move) => move.from === start && move.to === end);
+    if (!play || !moves.length) return false;
+    choose(null);
+    if (moves.length > 1) promote({ from: start, to: end });
+    else play(uci(moves[0]!));
+    return true;
+  };
+  const click = (square: string) => {
+    if (promoting) return promote(null);
+    if (picked && attempt(picked, square)) return;
+    choose(square !== picked && legal.some((move) => move.from === square) ? square : null);
+  };
   /** Column and row from the top left, as the board is turned now. */
   const at = (square: string): [number, number] => {
     const x = square.charCodeAt(0) - 97;
@@ -41,12 +63,31 @@ export function Board({ fen, bottom, last, mark, better }: BoardProps) {
   const squareStyles = Object.fromEntries(
     [from, to].filter((s) => s !== undefined).map((s) => [s, { backgroundColor: isLight(s) ? "#ffe992" : "#ecca5c" }]),
   );
+  if (picked) squareStyles[picked] = { backgroundColor: "#8fd0b0" };
   const badge = to && mark ? at(to) : null;
+  const targets = new Map(legal.filter((move) => move.from === picked).map((move) => [move.to, move.isCapture() || move.isEnPassant()]));
 
   return (
     <div className="board">
-      <Chessboard options={{ ...LOOK, position: fen, boardOrientation: bottom === "w" ? "white" : "black", squareStyles }} />
+      <Chessboard
+        options={{
+          ...LOOK,
+          position: fen,
+          boardOrientation: bottom === "w" ? "white" : "black",
+          squareStyles,
+          ...(play && {
+            allowDragging: !promoting,
+            canDragPiece: ({ square }) => legal.some((move) => move.from === square),
+            onPieceDrop: ({ sourceSquare, targetSquare }) => targetSquare !== null && attempt(sourceSquare, targetSquare),
+            onSquareClick: ({ square }) => click(square),
+          }),
+        }}
+      />
       <svg className="overlay" viewBox="0 0 800 800" aria-hidden="true">
+        {[...targets].map(([square, capture]) => {
+          const [x, y] = at(square);
+          return <circle key={square} className={capture ? "target take" : "target"} cx={x * 100 + 50} cy={y * 100 + 50} r={capture ? 43 : 15} />;
+        })}
         {badge && mark && (
           <g transform={`translate(${Math.min(badge[0] * 100 + 81, 776)} ${Math.max(badge[1] * 100 + 19, 24)})`}>
             <circle className="halo" r="24" />
@@ -55,6 +96,15 @@ export function Board({ fen, bottom, last, mark, better }: BoardProps) {
         )}
         {better && <Arrow from={at(better.slice(0, 2))} to={at(better.slice(2, 4))} />}
       </svg>
+      {promoting && play && (
+        <div className="promote" role="group" aria-label="Promote to">
+          {([["q", "Queen"], ["r", "Rook"], ["b", "Bishop"], ["n", "Knight"]] as const).map(([piece, name]) => (
+            <button key={piece} aria-label={name} onClick={() => { promote(null); play(promoting.from + promoting.to + piece); }}>
+              <Piece code={fen.split(" ")[1] + piece.toUpperCase()} />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -59,6 +59,10 @@ const mean = (values: number[]) => (values.length ? sum(values) / values.length 
 const gamesIn = (moves: MoveFact[]) => new Set(moves.map((move) => move.gameId)).size;
 const biggestLoss = (moves: MoveFact[]) => moves.reduce((worst, move) => (move.loss > worst.loss ? move : worst));
 
+/** In a game I was winning and didn't win, the move that lost the most after that. */
+export const slipOf = ({ winningFrom, outcome, moves }: GameFacts): MoveFact | null =>
+  winningFrom === null || outcome === null || outcome === "Won" ? null : biggestLoss(moves.filter((move) => move.ply >= winningFrom));
+
 /** Number of moves and their total loss in each game. */
 function perGame(moves: MoveFact[]) {
   const totals = new Map<string, { moves: number; loss: number }>();
@@ -144,7 +148,7 @@ export function findPatterns(games: GameFacts[]): Patterns {
       games: winning.length,
       lost: thrownAway.filter((game) => game.outcome === "Lost").length,
       drawn: thrownAway.filter((game) => game.outcome === "Draw").length,
-      slips: thrownAway.map((game) => biggestLoss(game.moves.filter((move) => move.ply >= game.winningFrom!))),
+      slips: thrownAway.map((game) => slipOf(game)!),
     },
     mistakes: (Object.keys(MISTAKES) as MistakeGroup[]).map((group) => {
       const types = MISTAKES[group].map((type): MistakeCount => {

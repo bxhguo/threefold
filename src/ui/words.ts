@@ -1,12 +1,12 @@
 import type { Color } from "chess.js";
 import type { MoveReview } from "../analysis/analyze.ts";
-import type { Mistake } from "../patterns/facts.ts";
+import type { Clock, Mistake, MistakeGroup, Phase } from "../patterns/facts.ts";
+import type { Pattern } from "../practice/queue.ts";
 import type { MarkId } from "./art.tsx";
 
 export const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? "" : "s"}`;
 
 export const markOf = (move: MoveReview): MarkId => move.label ?? move.grade;
-export const isError = (move: Pick<MoveReview, "grade">) => move.grade === "mistake" || move.grade === "blunder";
 
 /** The number written before a half-move: "8." for White and "8..." for Black. */
 export const moveNumber = (ply: number, first: Color) => {
@@ -38,6 +38,23 @@ export const mistakeName: Record<Mistake, string> = {
   "missed a pawn": "Missed winning a pawn",
   strategy: "Strategy",
 };
+
+export const phaseName: Record<Phase, string> = { opening: "Opening", middlegame: "Middlegame", endgame: "Endgame" };
+export const clockName: Record<Clock, string> = { plenty: "Over half your time left", some: "20 to 50% left", short: "Under 20% left" };
+export const groupName: Record<MistakeGroup, string> = { allowed: "Tactics you allowed", missed: "Tactics you missed", strategy: "Strategy" };
+export const colour: Record<Color, string> = { w: "White", b: "Black" };
+export const openingName = ({ family, side }: { family: string; side: Color }) => `${family} as ${colour[side]}`;
+
+export function patternName(pattern: Pattern): string {
+  switch (pattern.by) {
+    case "phase": return phaseName[pattern.phase];
+    case "clock": return clockName[pattern.clock];
+    case "opening": return openingName(pattern);
+    case "group": return groupName[pattern.group];
+    case "mistake": return mistakeName[pattern.mistake];
+    case "slip": return "Winning games that got away";
+  }
+}
 
 export function formatClock(seconds: number): string {
   const whole = Math.floor(seconds);

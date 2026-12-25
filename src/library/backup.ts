@@ -1,6 +1,9 @@
 import type { GameReview } from "../analysis/analyze.ts";
 import { DEPTH } from "../analysis/constants.ts";
 import { KINDS } from "../analysis/pgnFile.ts";
+import type { Line } from "../engine/engine.ts";
+import type { PuzzleCheck } from "../practice/puzzles.ts";
+import type { Progress } from "../practice/schedule.ts";
 import type { SavedGame, Store } from "./saved.ts";
 
 const APP = "threefold";
@@ -36,11 +39,21 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 function isGame(value: unknown): value is Omit<SavedGame, "results"> {
   return isRecord(value) && typeof value.id === "string" && typeof value.pgn === "string" && typeof value.endedAt === "number"
     && typeof value.plies === "number"
+    && (value.puzzles === undefined || isCheck(value.puzzles)) && (value.practice === undefined || isPractice(value.practice))
     && KINDS.some((kind) => kind === value.kind) && [undefined, "w", "b"].includes(value.side as string | undefined);
 }
 
+const isLine = (line: unknown): line is Line =>
+  isRecord(line) && typeof line.cp === "number" && Array.isArray(line.pv) && line.pv.every((move) => typeof move === "string");
+
+const isCheck = (value: unknown): value is PuzzleCheck =>
+  isRecord(value) && typeof value.engine === "string" && (value.side === "w" || value.side === "b") && (value.problem === undefined || typeof value.problem === "string")
+  && Array.isArray(value.found) && value.found.every((puzzle) => isRecord(puzzle) && typeof puzzle.ply === "number" && isLine(puzzle.best));
+
+const isPractice = (value: unknown): value is Record<number, Progress> =>
+  isRecord(value) && Object.values(value).every((p) => isRecord(p) && typeof p.solved === "number" && typeof p.last === "number" && (p.due === null || typeof p.due === "number"));
+
 function isReview(value: unknown, plies: number): value is GameReview {
-  const isLine = (line: unknown) => isRecord(line) && typeof line.cp === "number" && Array.isArray(line.pv);
   return isRecord(value) && typeof value.engine === "string" && Object.values(DEPTH).some((depth) => depth === value.depth)
     && isRecord(value.accuracy) && isRecord(value.opening)
     && Array.isArray(value.whiteWin) && value.whiteWin.length === plies + 1
@@ -63,8 +76,11 @@ export function readBackup(text: string): Backup {
     throw new Error("This backup comes from a newer version of Threefold. Reload the page and try again.");
   }
   const games = file.games.filter(isGame).map((game): SavedGame => {
-    const { id, pgn, kind, endedAt, plies, side, problem } = game;
-    return { id, pgn, kind, endedAt, plies, results: {}, ...(side && { side }), ...(typeof problem === "string" && { problem }) };
+    const { id, pgn, kind, endedAt, plies, side, problem, puzzles, practice } = game;
+    return {
+      id, pgn, kind, endedAt, plies, results: {},
+      ...(side && { side }), ...(typeof problem === "string" && { problem }), ...(puzzles && { puzzles }), ...(practice && { practice }),
+    };
   });
   if (games.length !== file.games.length) throw new Error("This backup is damaged, so nothing was restored.");
   const plies = new Map(games.map((game) => [game.id, game.plies]));

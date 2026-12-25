@@ -24,9 +24,9 @@ export class MemoryStore implements Store {
     if (settings) this.current = { ...this.current, ...settings(added) };
     return added;
   }
-  async setProblem(id: string, problem: string) {
+  async change(id: string, to: (game: SavedGame) => SavedGame) {
     const game = this.saved.get(id);
-    return game && this.put({ ...game, problem });
+    return game && this.put(to(game));
   }
   async saveReview(id: string, review: GameReview) {
     const game = this.saved.get(id);

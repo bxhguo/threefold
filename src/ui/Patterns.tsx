@@ -2,22 +2,19 @@ import { Fragment, type ReactNode } from "react";
 import { PATTERNS as P } from "../analysis/constants.ts";
 import { type Kind, kindName } from "../analysis/pgnFile.ts";
 import { type LibraryState, needsReview } from "../library/library.ts";
-import type { Clock, MistakeGroup, MoveFact, Phase } from "../patterns/facts.ts";
-import { enough, type Finding, type Group, type OpeningGroup, type Patterns as Found } from "../patterns/patterns.ts";
+import type { MistakeGroup, MoveFact } from "../patterns/facts.ts";
+import { enough, type Finding, type Group, type Patterns as Found } from "../patterns/patterns.ts";
+import type { Pattern } from "../practice/queue.ts";
 import { byKind, KindTabs } from "./MyGames.tsx";
 import type { PositionList } from "./Positions.tsx";
 import { usePatterns } from "./usePatterns.ts";
-import { count, mistakeName } from "./words.ts";
+import { clockName, colour, count, groupName, mistakeName, openingName, patternName, phaseName } from "./words.ts";
 
-const phaseName: Record<Phase, string> = { opening: "Opening", middlegame: "Middlegame", endgame: "Endgame" };
-const clockName: Record<Clock, string> = { plenty: "Over half your time left", some: "20 to 50% left", short: "Under 20% left" };
-const groupName: Record<MistakeGroup, string> = { allowed: "Tactics you allowed", missed: "Tactics you missed", strategy: "Strategy" };
 const groupAbout: Record<MistakeGroup, string> = {
   allowed: "Your move let your opponent win something.",
   missed: "You could have won something, and your move didn't.",
   strategy: "Nothing was won or lost straight away, but your position got worse.",
 };
-const colour = { w: "White", b: "Black" };
 
 const points = (n: number) => n.toFixed(1);
 
@@ -27,9 +24,10 @@ function where(finding: Finding): string {
   if (finding.kind === "clock") return { plenty: "with over half your time left", some: "with 20 to 50% of your time left", short: "with under 20% of your time left" }[finding.clock];
   return `in the ${finding.group.family} as ${colour[finding.group.side]}`;
 }
-const titleOf = (finding: Finding) =>
-  finding.kind === "phase" ? phaseName[finding.phase] : finding.kind === "clock" ? clockName[finding.clock] : openingName(finding.group);
-const openingName = ({ family, side }: OpeningGroup) => `${family} as ${colour[side]}`;
+const patternOf = (finding: Finding): Pattern =>
+  finding.kind === "phase" ? { by: "phase", phase: finding.phase }
+  : finding.kind === "clock" ? { by: "clock", clock: finding.clock }
+  : { by: "opening", side: finding.group.side, family: finding.group.family };
 
 interface Props {
   state: LibraryState;
@@ -45,8 +43,8 @@ export function Patterns({ state, kind, setKind, show }: Props) {
   if (!shown) return <main className="enter patterns" />;
   const name = kindName[shown.id].toLowerCase();
   const waiting = shown.games.filter(({ saved }) => needsReview(saved)).length;
-  const openGroup = (title: string, { moves, games, average }: Group) =>
-    show({ title, moves, about: `${count(moves.length, "move")} from ${count(games, `${name} game`)}, losing ${points(average)} points of win chance a move on average.` });
+  const openGroup = (pattern: Pattern, { moves, games, average }: Group) =>
+    show({ title: patternName(pattern), pattern, moves, about: `${count(moves.length, "move")} from ${count(games, `${name} game`)}, losing ${points(average)} points of win chance a move on average.` });
 
   return (
     <main className="enter patterns">
@@ -74,7 +72,7 @@ interface ReportProps {
   name: string;
   waiting: number;
   show: Props["show"];
-  openGroup: (title: string, group: Group) => void;
+  openGroup: (pattern: Pattern, group: Group) => void;
 }
 
 function Report({ patterns, name, waiting, show, openGroup }: ReportProps) {
@@ -83,8 +81,8 @@ function Report({ patterns, name, waiting, show, openGroup }: ReportProps) {
   const gamesPlayed = count(patterns.games, `${name} game`);
   const common = openings.filter(enough);
   const closest = openings[0];
-  const openMoves = (title: string, moves: MoveFact[], games: number) =>
-    show({ title, moves, about: `${count(moves.length, "move")} from ${count(games, `${name} game`)}.` });
+  const openMoves = (pattern: Pattern, moves: MoveFact[], games: number) =>
+    show({ title: patternName(pattern), pattern, moves, about: `${count(moves.length, "move")} from ${count(games, `${name} game`)}.` });
 
   return (
     <>
@@ -97,18 +95,18 @@ function Report({ patterns, name, waiting, show, openGroup }: ReportProps) {
       <Findings title="Strengths" none="No part of your game is clearly better than the rest." findings={strengths} usual={usual} open={openGroup} />
 
       <Section title="Game phase" note="Win chance lost a move">
-        <Bars usual={usual} rows={phases.map(({ phase, group }) => ({ name: phaseName[phase], group }))} all={overall.moves.length} open={openGroup} />
+        <Bars usual={usual} rows={phases.map(({ phase, group }) => ({ pattern: { by: "phase", phase }, name: phaseName[phase], group }))} all={overall.moves.length} open={openGroup} />
       </Section>
 
       {clocks.some(({ group }) => group.moves.length) && (
         <Section title="Time on your clock" note="Win chance lost a move">
-          <Bars usual={usual} rows={clocks.map(({ clock, group }) => ({ name: clockName[clock], group }))} all={overall.moves.length} open={openGroup} />
+          <Bars usual={usual} rows={clocks.map(({ clock, group }) => ({ pattern: { by: "clock", clock }, name: clockName[clock], group }))} all={overall.moves.length} open={openGroup} />
         </Section>
       )}
 
       <Section title="Openings" note={common.length ? "Win chance lost a move, over the whole game" : undefined}>
         {common.map((group) => (
-          <button key={openingName(group)} className="line" onClick={() => openGroup(openingName(group), group)}>
+          <button key={openingName(group)} className="line" onClick={() => openGroup({ by: "opening", side: group.side, family: group.family }, group)}>
             <span>
               <b>{openingName(group)}</b>
               <small>
@@ -133,7 +131,7 @@ function Report({ patterns, name, waiting, show, openGroup }: ReportProps) {
         {!enough(winning) ? (
           <p>You've been winning in {count(winning.games, "game")} so far. This needs {P.minGames}.</p>
         ) : winning.slips.length ? (
-          <button className="line" onClick={() => show({ title: "Winning games that got away", moves: winning.slips, results: true, about: `You had a win chance of ${P.winning}% or more on two of your moves in a row, and didn't win. Each one shows the move that lost the most after that.` })}>
+          <button className="line" onClick={() => show({ title: patternName({ by: "slip" }), pattern: { by: "slip" }, moves: winning.slips, results: true, about: `You had a win chance of ${P.winning}% or more on two of your moves in a row, and didn't win. Each one shows the move that lost the most after that.` })}>
             <span>
               <b>You didn't win {winning.slips.length} of the {winning.games} games you were winning.</b>
               <small>You lost {winning.lost} and drew {winning.drawn}. Winning means {P.winning}% or more on two of your moves in a row.</small>
@@ -177,7 +175,7 @@ function Findings({ title, none, findings, usual, open }: { title: string; none:
         const { average, cost, clear, games, moves } = group;
         const leak = cost > 0;
         return (
-          <button key={where(finding)} className={`line${clear ? "" : " unsure"}`} onClick={() => open(titleOf(finding), group)}>
+          <button key={where(finding)} className={`line${clear ? "" : " unsure"}`} onClick={() => open(patternOf(finding), group)}>
             <span>
               <b>You lose {leak ? "" : "only "}{points(average)} a move {where(finding)}, against your usual {points(usual)}.</b>
               <small>
@@ -194,6 +192,7 @@ function Findings({ title, none, findings, usual, open }: { title: string; none:
 }
 
 interface Row {
+  pattern: Pattern;
   name: string;
   group: Group;
 }
@@ -205,8 +204,8 @@ function Bars({ rows, usual, all, open }: { rows: Row[]; usual: number; all: num
   const width = (value: number) => `${(value / longest) * 100}%`;
   return (
     <div className="bars">
-      {shown.map(({ name, group }, i) => (
-        <button key={name} onClick={() => open(name, group)}>
+      {shown.map(({ pattern, name, group }, i) => (
+        <button key={name} onClick={() => open(pattern, group)}>
           <span className="name"><b>{name}</b><small>{count(group.games, "game")}, {Math.round((group.moves.length / all) * 100)}% of your moves</small></span>
           <span className="track">
             <i style={{ width: width(group.average) }} />
@@ -223,7 +222,7 @@ function Bars({ rows, usual, all, open }: { rows: Row[]; usual: number; all: num
 }
 
 /** Tactics, then strategy, as chess.com's stats have them, with the kinds of tactic under each. */
-function Mistakes({ mistakes, open }: { mistakes: Found["mistakes"]; open: (title: string, moves: MoveFact[], games: number) => void }) {
+function Mistakes({ mistakes, open }: { mistakes: Found["mistakes"]; open: (pattern: Pattern, moves: MoveFact[], games: number) => void }) {
   const most = (a: { moves: MoveFact[] }, b: { moves: MoveFact[] }) => b.moves.length - a.moves.length;
   const shown = [...mistakes.filter(({ group }) => group !== "strategy").sort(most), ...mistakes.filter(({ group }) => group === "strategy")];
   const total = mistakes.reduce((sum, { moves }) => sum + moves.length, 0);
@@ -237,7 +236,7 @@ function Mistakes({ mistakes, open }: { mistakes: Found["mistakes"]; open: (titl
         const few = kinds.filter((kind) => !enough(kind));
         return (
           <Fragment key={group}>
-            <button onClick={() => open(groupName[group], moves, games)}>
+            <button onClick={() => open({ by: "group", group }, moves, games)}>
               <span className="name">
                 <b>{groupName[group]}</b>
                 <small>{count(games, "game")}, {Math.round((moves.length / total) * 100)}% of your mistakes. {groupAbout[group]}</small>
@@ -246,7 +245,7 @@ function Mistakes({ mistakes, open }: { mistakes: Found["mistakes"]; open: (titl
               <b className="value">{moves.length}</b>
             </button>
             {kinds.filter(enough).sort(most).map(({ type, moves, games }) => (
-              <button key={type} className="kind" onClick={() => open(mistakeName[type], moves, games)}>
+              <button key={type} className="kind" onClick={() => open({ by: "mistake", mistake: type }, moves, games)}>
                 <span className="name"><b>{mistakeName[type]}</b><small>{count(games, "game")}</small></span>
                 {bar(moves)}
                 <b className="value">{moves.length}</b>

@@ -4,6 +4,8 @@ import { DEPTH, ENGINE } from "../analysis/constants.ts";
 import { type Game, gameKey } from "../analysis/game.ts";
 import { endedAt, findSide, type Headers, kindOf, readHeaders } from "../analysis/pgnFile.ts";
 import type { Engine } from "../engine/engine.ts";
+import { findPuzzles } from "../practice/puzzles.ts";
+import { answered } from "../practice/schedule.ts";
 import { makeBackup, readBackup } from "./backup.ts";
 import { type Asking, chooseGames, gamesInMonth } from "./chessCom.ts";
 import { MemoryStore } from "./memoryStore.ts";
@@ -89,9 +91,24 @@ export class Library {
     this.reviewer = new Reviewer({
       engines: options.engines,
       startEngine: options.startEngine,
-      next: (busy) => this.state.games.find(({ saved }) => needsReview(saved) && !busy(saved.id))?.saved,
+      next: (busy) => {
+        const free = this.state.games.filter(({ saved }) => !busy(saved.id));
+        const review = free.find(({ saved }) => needsReview(saved));
+        const puzzles = review ? undefined : free.find(needsPuzzles);
+        return review ? { game: review.saved, work: "review" } : puzzles && { game: puzzles.saved, work: "puzzles" };
+      },
       save: async (id, review) => void (await this.saveReview(id, review)),
-      giveUp: async (id, problem) => this.replace(await this.store.setProblem(id, problem)),
+      findPuzzles: async (id, game, engine, pace) => {
+        const side = this.sideOf(id, game.headers) ?? "w";
+        const review = await this.store.review(id, DEPTH.quick);
+        return review ? findPuzzles(game, review, side, engine, pace) : { engine: ENGINE.version, side, found: [], problem: "Its review is missing." };
+      },
+      savePuzzles: async (id, puzzles) => this.replace(await this.store.change(id, (game) => ({ ...game, puzzles }))),
+      giveUp: async ({ game: { id }, work }, problem) => {
+        const side = this.state.games.find(({ saved }) => saved.id === id)?.side ?? "w";
+        this.replace(await this.store.change(id, (game) =>
+          work === "review" ? { ...game, problem } : { ...game, puzzles: { engine: ENGINE.version, side, found: [], problem } }));
+      },
       onProgress: () => this.showProgressSoon(),
       onStop: (problem) => this.update({ problem }),
     });
@@ -248,6 +265,16 @@ export class Library {
     this.replace(await this.store.saveReview(id, review));
   }
 
+  /** Writes down an answer to the puzzle at a half-move of a game. */
+  async practise(id: string, ply: number, right: boolean) {
+    await this.ready;
+    this.options.keepData?.();
+    this.replace(await this.store.change(id, (game) => ({
+      ...game,
+      practice: { ...game.practice, [ply]: answered(game.practice?.[ply], right, Date.now()) },
+    })));
+  }
+
   /** Leaves a game to the review page, and holds background work, until the returned function is called. */
   claim = (id: string) => this.reviewer.claim(id);
 
@@ -270,6 +297,15 @@ export class Library {
       if (!game || hasResult(game, review.depth) || (game.results[review.depth] && review.engine !== ENGINE.version)) continue;
       await this.store.saveReview(id, review);
       reviews++;
+    }
+    for (const { id, puzzles, practice } of backup.games) {
+      if (puzzles || practice) {
+        await this.store.change(id, (game) => ({
+          ...game,
+          ...((game.puzzles ?? puzzles) && { puzzles: game.puzzles ?? puzzles }),
+          ...((game.practice ?? practice) && { practice: { ...practice, ...game.practice } }),
+        }));
+      }
     }
     for (const name of backup.usernames) this.addUsername(name);
     await this.reload();
@@ -388,5 +424,9 @@ export class Library {
 }
 
 const sameJob = (a: ImportJob | undefined, b: ImportJob) => a?.username === b.username && a.total === b.total;
+
+/** Whether a reviewed game still has to be looked at for puzzles. */
+export const needsPuzzles = ({ saved, side }: MyGame) =>
+  hasResult(saved, DEPTH.quick) && !(saved.puzzles?.engine === ENGINE.version && saved.puzzles.side === side);
 
 export const needsReview = (game: SavedGame) => !game.problem && !hasResult(game, DEPTH.quick);

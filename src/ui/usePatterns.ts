@@ -19,10 +19,18 @@ async function readGame({ id, pgn }: SavedGame, side: Color): Promise<GameFacts 
   return review && !("error" in loaded) ? gameFacts(id, loaded.game, review, side) : null;
 }
 
-/** The patterns in games of one kind, or null while they are still being read, with how many have been. */
-export function usePatterns(games: MyGame[], kind: string): { patterns: Patterns | null; done: number; total: number } {
+export interface Reading {
+  /** One for each reviewed game that has been read so far. */
+  facts: GameFacts[];
+  complete: boolean;
+  done: number;
+  total: number;
+}
+
+/** Reads what the patterns need from every reviewed game in the list. */
+export function useFacts(games: MyGame[]): Reading {
   const reviewed = useMemo(() => games.filter(({ saved }) => hasResult(saved, DEPTH.quick)), [games]);
-  const [, setSteps] = useState(0);
+  const [steps, setSteps] = useState(0);
   const unread = reviewed.filter((game) => !read.has(keyOf(game)));
 
   useEffect(() => {
@@ -40,17 +48,16 @@ export function usePatterns(games: MyGame[], kind: string): { patterns: Patterns
     return () => void (open = false);
   }, [reviewed]);
 
+  const facts = useMemo(() => reviewed.map((game) => read.get(keyOf(game))).filter((facts) => !!facts), [reviewed, steps]);
+  return { facts, complete: !unread.length, done: reviewed.length - unread.length, total: reviewed.length };
+}
+
+/** The patterns in games of one kind, or null while they are still being read, with how many have been. */
+export function usePatterns(games: MyGame[], kind: string): { patterns: Patterns | null; done: number; total: number } {
+  const { facts, complete, done, total } = useFacts(games);
+  const patterns = useMemo(() => (complete ? findPatterns(facts) : null), [facts, complete]);
   const latest = useRef<{ kind: string; patterns: Patterns } | null>(null);
-  const complete = !unread.length;
-  const patterns = useMemo(
-    () => (complete ? findPatterns(reviewed.map((game) => read.get(keyOf(game))).filter((facts) => !!facts)) : null),
-    [reviewed, complete],
-  );
   if (patterns) latest.current = { kind, patterns };
   // While a newly reviewed game is read, the last result stays up.
-  return {
-    patterns: patterns ?? (latest.current?.kind === kind ? latest.current.patterns : null),
-    done: reviewed.length - unread.length,
-    total: reviewed.length,
-  };
+  return { patterns: patterns ?? (latest.current?.kind === kind ? latest.current.patterns : null), done, total };
 }
