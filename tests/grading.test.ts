@@ -1,7 +1,7 @@
 // Checks the engine and grading at depth 14. Each game gets its own engine.
 import { beforeAll, describe, expect, it } from "vitest";
-import { analyzeGame, type GameReview } from "../src/analysis/analyze.ts";
-import { DEPTH } from "../src/analysis/constants.ts";
+import { analyzeGame, type GameReview, relabel } from "../src/analysis/analyze.ts";
+import { DEPTH, LABEL_RULES } from "../src/analysis/constants.ts";
 import { parseGame } from "../src/analysis/game.ts";
 import { GAMES } from "./helpers/games.ts";
 import { startNodeEngine } from "./helpers/nodeEngine.ts";
@@ -51,11 +51,39 @@ describe("grading at depth 14", () => {
   it("calls exactly two moves Brilliant", () =>
     expect(FAMOUS.flatMap((name) => written(name, "brilliant"))).toEqual(["opera 10. Nxb5", "immortal 11. Rg1"]));
 
-  it("calls between 3 and 8 of the 125 moves Great", () => {
-    expect(FAMOUS.reduce((sum, name) => sum + reviews[name].moves.length, 0)).toBe(125);
-    const great = FAMOUS.flatMap((name) => written(name, "great"));
-    expect(great.length, great.join(", ")).toBeGreaterThanOrEqual(3);
-    expect(great.length, great.join(", ")).toBeLessThanOrEqual(8);
+  it("calls the same moves Great as chess.com, give or take a few", () => {
+    // Read from chess.com's own reviews of these games on 2026-12-25.
+    const theirs = [
+      "opera 7. Qb3", "immortal 9. Nf5", "immortal 11. Rg1", "immortal 12. h4", "immortal 13. h5", "immortal 14. Qf3", "immortal 16. Nc3",
+      "immortal 20. Ke2", "evergreen 8...Qf6", "evergreen 10...Nge7", "evergreen 13. Qa4", "evergreen 18...Rg8", "evergreen 20. Rxe7+",
+      "evergreen 22. Bf5+", "evergreen 23. Bd7+",
+    ];
+    const ours = FAMOUS.flatMap((name) => written(name, "great"));
+    const shared = ours.filter((move) => theirs.includes(move));
+    expect(shared.length, ours.join(", ")).toBeGreaterThanOrEqual(10);
+    expect(ours.length - shared.length, ours.join(", ")).toBeLessThanOrEqual(2);
+  });
+
+  it("calls a reply that turns the game Great, even at 100%", async () => {
+    const engine = await startNodeEngine();
+    const review = await analyzeGame(parseGame("1. f3 e5 2. a3 d5 3. g4 Qh4#"), engine, { depth: DEPTH.quick, checkGreat: true });
+    engine.close();
+    expect(review.moves.map((m) => m.label).at(-1)).toBe("great");
+  });
+
+  it("redoes the labels of a review saved under older rules, and nothing else", async () => {
+    const { labelRules, ...now } = reviews.immortal;
+    expect(labelRules).toBe(LABEL_RULES);
+    const old = { ...now, checkedGreat: false, moves: now.moves.map((move, ply) => ({ ...move, label: ply === 0 ? ("great" as const) : null })) };
+    const engine = await startNodeEngine();
+    const redone = await relabel(parseGame(GAMES.immortal), old, engine);
+    engine.close();
+    // A move right at the limit can go either way, because a new review's engine still remembers its main searches.
+    const greats = (review: GameReview) => review.moves.filter((m) => m.label === "great").map((m) => m.ply);
+    const without = (review: GameReview) => ({ ...review, moves: review.moves.map((m) => (m.label === "great" ? { ...m, label: null } : m)) });
+    expect(without(redone)).toEqual(without(reviews.immortal));
+    expect(greats(redone)).not.toContain(0);
+    expect(greats(redone).filter((ply) => greats(reviews.immortal).includes(ply)).length).toBeGreaterThanOrEqual(4);
   });
 
   it.each([["opera", 7], ["immortal", 8], ["evergreen", 14]] as const)("labels %i half-moves of %s as Book", (name, plies) =>

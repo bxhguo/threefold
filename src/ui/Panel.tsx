@@ -4,6 +4,7 @@ import { adjustForRating } from "../analysis/accuracy.ts";
 import { type GameReview, isError, type MoveReview } from "../analysis/analyze.ts";
 import type { Game } from "../analysis/game.ts";
 import { REASONS } from "../analysis/constants.ts";
+import { turnedGame } from "../analysis/labels.ts";
 import { explain, sanLine } from "../analysis/reasons.ts";
 import { Mark, markIds, markName } from "./art.tsx";
 import type { ReviewState } from "./useReview.ts";
@@ -109,6 +110,7 @@ function Verdict({ game, review, judged, side }: { game: Game; review: GameRevie
   const isBest = judged.grade === "best";
   // Kept, because the page draws again for every move the deeper check gets through.
   const reasons = useMemo(() => (isBest ? null : explain(move, judged, whose)), [move, judged, whose, isBest]);
+  const turned = turnedGame(review.moves, ply);
   const [before, after] = [Math.round(judged.winBefore), Math.round(judged.winAfter)];
   const number = moveNumber(ply, game.first);
   const reply = sanLine(move.before, judged.played.pv, LINE_LENGTH).slice(1);
@@ -129,7 +131,13 @@ function Verdict({ game, review, judged, side }: { game: Game; review: GameRevie
         </p>
       )}
       {mark === "book" && review.opening.name && <p>{review.opening.name}</p>}
-      {mark === "great" && <p>The only move that keeps {mine ? "your" : "their"} position.</p>}
+      {mark === "great" && (
+        <p>
+          {turned
+            ? `${mine ? "Your opponent" : side ? "You" : "The other side"} had just slipped, and this takes full advantage: ${mine ? "your" : "their"} win chance is ${after}%, up from ${Math.round(turned.from)}% before the slip.`
+            : "The only good move: anything else would have been a mistake."}
+        </p>
+      )}
       {reasons?.problem && <p>{reasons.problem}</p>}
       {reasons && (
         <dl>

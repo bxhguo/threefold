@@ -1,9 +1,10 @@
 import { Chess } from "chess.js";
 import { describe, expect, it } from "vitest";
+import type { MoveReview } from "../src/analysis/analyze.ts";
 import { findOpening } from "../src/analysis/book.ts";
 import { captureCheck } from "../src/analysis/captureCheck.ts";
 import { gameKey, parseGame } from "../src/analysis/game.ts";
-import { couldBeGreat, isBook, isMiss, isOnlyGoodMove, type MoveFacts } from "../src/analysis/labels.ts";
+import { couldBeOnlyGoodMove, isBook, isMiss, isOnlyGoodMove, isRecapture, type MoveFacts, turnedGame } from "../src/analysis/labels.ts";
 import { parseInfo } from "../src/engine/engine.ts";
 import { GAMES } from "./helpers/games.ts";
 
@@ -81,22 +82,46 @@ describe("labels", () => {
     expect(isMiss(facts({ ...miss, winAfter: 56 }))).toBe(false);
   });
 
-  it("needs a gap and a lower band for Great", () => {
-    expect(isOnlyGoodMove(70, 50)).toBe(true);
-    expect(isOnlyGoodMove(70, 60)).toBe(false);
-    expect(isOnlyGoodMove(95, 70)).toBe(false);
-    expect(isOnlyGoodMove(50, 20)).toBe(true);
+  it("needs every other move to be a mistake for the only good move", () => {
+    expect(isOnlyGoodMove(70, 60)).toBe(true);
+    expect(isOnlyGoodMove(70, 61)).toBe(false);
+    const good = { loss: 1, winBefore: 50, winAfter: 49 };
+    expect(couldBeOnlyGoodMove(facts(good))).toBe(true);
+    expect(couldBeOnlyGoodMove(facts({ ...good, loss: 2 }))).toBe(false);
+    // Already won, and lost either way.
+    expect(couldBeOnlyGoodMove(facts({ ...good, winBefore: 90, winAfter: 90 }))).toBe(false);
+    expect(couldBeOnlyGoodMove(facts({ ...good, winBefore: 34, winAfter: 34 }))).toBe(false);
   });
 
-  it("rules out recaptures, checks and rescues for Great", () => {
+  it("rules out taking back for Great, but not other captures, checks or rescues", () => {
     const last = (pgn: string) => {
       const { moves } = parseGame(pgn);
-      return facts({ move: moves.at(-1)!, previous: moves.at(-2) });
+      return isRecapture(moves.at(-1)!, moves.at(-2));
     };
-    expect(couldBeGreat(last("1. e4 e5 2. Nf3 Nc6 3. d4"))).toBe(true);
-    expect(couldBeGreat(last("1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4"))).toBe(false);
-    expect(couldBeGreat(last("1. e4 e5 2. Bc4 Qh4 3. d3 Qxf2+ 4. Kxf2"))).toBe(false);
-    expect(couldBeGreat(last("1. Nf3 e5 2. d3 e4 3. Nd4"))).toBe(false);
+    expect(last("1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4")).toBe(true);
+    expect(last("1. e4 e5 2. Nf3 Nc6 3. d4 exd4")).toBe(false);
+    expect(last("1. e4 e5 2. Bc4 Qh4 3. d3 Qxf2+ 4. Kxf2")).toBe(true);
+    expect(last("1. Nf3 e5 2. d3 e4 3. Nd4")).toBe(false);
+  });
+
+  /** A slip from `before` to `after`, in the slipping side's win chance, and the best reply to it. */
+  const slip = (before: number, after: number, reply: Partial<MoveReview> = {}) =>
+    [
+      { winBefore: before, winAfter: after, loss: before - after, grade: "mistake", label: null },
+      { winBefore: 100 - after, winAfter: 100 - after, loss: 0, grade: "best", label: null, ...reply },
+    ] as MoveReview[];
+
+  it("calls the best reply Great when it turns the game after a slip", () => {
+    expect(turnedGame(slip(50, 30), 1)).toEqual({ from: 50, to: 70 });
+    expect(turnedGame(slip(80, 65), 1)).toEqual({ from: 20, to: 35 });
+    // However far ahead it ends up.
+    expect(turnedGame(slip(50, 1), 1)).toEqual({ from: 50, to: 99 });
+    // Too small a gain, already winning, still losing, not the best reply, and nothing to reply to.
+    expect(turnedGame(slip(50, 36), 1)).toBeNull();
+    expect(turnedGame(slip(35, 5), 1)).toBeNull();
+    expect(turnedGame(slip(95, 66), 1)).toBeNull();
+    expect(turnedGame(slip(50, 30, { grade: "excellent" }), 1)).toBeNull();
+    expect(turnedGame(slip(50, 30), 0)).toBeNull();
   });
 });
 

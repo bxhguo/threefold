@@ -2,9 +2,9 @@ import { Chess, type Color } from "chess.js";
 import type { Engine, Line, Position } from "../engine/engine.ts";
 import { gameAccuracy } from "./accuracy.ts";
 import { findOpening, type Opening } from "./book.ts";
-import { CP_LIMIT, DEPTH, ENGINE, GRADE_LIMITS } from "./constants.ts";
+import { CP_LIMIT, DEPTH, ENGINE, GRADE_LIMITS, LABEL_RULES } from "./constants.ts";
 import { type Game, uci } from "./game.ts";
-import { couldBeGreat, isBook, isBrilliant, isForced, isMiss, isOnlyGoodMove, type Label, type MoveFacts } from "./labels.ts";
+import { couldBeOnlyGoodMove, isBook, isBrilliant, isForced, isMiss, isOnlyGoodMove, isRecapture, type Label, type MoveFacts, turnedGame } from "./labels.ts";
 import { winChance } from "./winChance.ts";
 
 export type Grade = "best" | "excellent" | "good" | "inaccuracy" | "mistake" | "blunder";
@@ -31,6 +31,8 @@ export interface GameReview {
   depth: number;
   /** False when the second-best searches were skipped, so no move can be Great. */
   checkedGreat: boolean;
+  /** Which `LABEL_RULES` the labels follow. Reviews saved before there was a number don't have one. */
+  labelRules?: number;
   moves: MoveReview[];
   /** White's win chance in every position, from the start to the final one. */
   whiteWin: number[];
@@ -102,6 +104,29 @@ export async function analyzeGame(game: Game, engine: Engine, options: AnalyzeOp
   whiteWin.push(await finalWhiteWin(game, engine, depth, signal));
 
   // Labels come after every main search, so the extra searches can't change a grade.
+  await addLabels(game, engine, moves, opening, checkGreat, signal);
+
+  return {
+    engine: ENGINE.version,
+    depth,
+    checkedGreat: checkGreat,
+    labelRules: LABEL_RULES,
+    moves,
+    whiteWin,
+    accuracy: gameAccuracy(moves.map((m) => m.loss), game.first),
+    opening,
+  };
+}
+
+/** Redoes the labels of a saved review under today's rules. Only the second-best searches need the engine, so it takes seconds. */
+export async function relabel(game: Game, review: GameReview, engine: Engine, signal?: AbortSignal): Promise<GameReview> {
+  await engine.newGame();
+  const moves = review.moves.map((move) => ({ ...move, label: null }));
+  await addLabels(game, engine, moves, review.opening, true, signal);
+  return { ...review, checkedGreat: true, labelRules: LABEL_RULES, moves };
+}
+
+async function addLabels(game: Game, engine: Engine, moves: MoveReview[], opening: Opening, checkGreat: boolean, signal?: AbortSignal) {
   for (const [ply, review] of moves.entries()) {
     const move = game.moves[ply]!;
     const facts: MoveFacts = {
@@ -117,25 +142,18 @@ export async function analyzeGame(game: Game, engine: Engine, options: AnalyzeOp
     if (isForced(facts)) review.label = "forced";
     else if (isBook(facts)) review.label = "book";
     else if (isBrilliant(facts)) review.label = "brilliant";
-    else if (checkGreat && couldBeGreat(facts) && (await isGreat(ply))) review.label = "great";
+    else if (checkGreat && (await isGreat(ply, facts))) review.label = "great";
     else if (isMiss(facts)) review.label = "miss";
   }
 
-  async function isGreat(ply: number): Promise<boolean> {
+  async function isGreat(ply: number, facts: MoveFacts): Promise<boolean> {
+    if (isRecapture(facts.move, facts.previous)) return false;
+    if (turnedGame(moves, ply)) return true;
+    if (!couldBeOnlyGoodMove(facts)) return false;
     const [first, second] = await engine.search(positionBefore(game, ply), { depth: DEPTH.secondBest, multiPv: 2, signal });
-    if (!first || !second || first.pv[0] !== played[ply]) return false;
+    if (!first || !second || first.pv[0] !== moves[ply]!.uci) return false;
     return isOnlyGoodMove(winChance(first.cp), winChance(second.cp));
   }
-
-  return {
-    engine: ENGINE.version,
-    depth,
-    checkedGreat: checkGreat,
-    moves,
-    whiteWin,
-    accuracy: gameAccuracy(moves.map((m) => m.loss), game.first),
-    opening,
-  };
 }
 
 async function finalWhiteWin(game: Game, engine: Engine, depth: number, signal?: AbortSignal): Promise<number> {

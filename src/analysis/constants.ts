@@ -44,13 +44,23 @@ export const BRILLIANT = {
   minWinAfter: 40,
 };
 
+/** Goes up when the label rules change. Reviews saved under older rules get their labels redone when they're opened. */
+export const LABEL_RULES = 2;
+
+/**
+ * Chess.com's help page: a Great move turns losing into equal or equal into winning, or is the only good move.
+ * It gives no numbers, so these were tuned to match its own reviews.
+ */
 export const GREAT = {
-  maxLoss: 2,
-  maxWinBefore: 90,
-  minGap: 15,
-  /** Win chance bands: winning, even, losing. */
+  /** Win chances from here up are winning, and from here up at least even. */
   winningFrom: 65,
   evenFrom: 35,
+  /** Turning the game: how much better off the best reply leaves you than before the opponent's move. */
+  minGain: 15,
+  /** The only good move: every other one loses this much, which makes it a mistake. */
+  minGap: 10,
+  maxLoss: 2,
+  maxWinBefore: 90,
 };
 
 export const MISS = {

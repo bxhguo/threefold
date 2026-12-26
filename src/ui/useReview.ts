@@ -1,7 +1,7 @@
 import type { Color } from "chess.js";
 import { useEffect, useState } from "react";
-import { analyzeGame, type GameReview } from "../analysis/analyze.ts";
-import { DEPTH } from "../analysis/constants.ts";
+import { analyzeGame, type GameReview, relabel } from "../analysis/analyze.ts";
+import { DEPTH, LABEL_RULES } from "../analysis/constants.ts";
 import { type Game, gameKey } from "../analysis/game.ts";
 import type { Engine } from "../engine/engine.ts";
 import { startEngine } from "../engine/worker.ts";
@@ -41,7 +41,17 @@ export function useReview(game: Game, pgn: string, side: Color | null): ReviewSt
       try {
         await orNothing(library.keep(game, pgn, side));
         const full = await orNothing(library.savedReview(id, DEPTH.full));
-        if (full) return void update({ review: full, stage: "done" });
+        if (full) {
+          update({ review: full, stage: "done" });
+          if (full.labelRules === LABEL_RULES || !open) return;
+          // The saved labels stay if any of this fails.
+          engine = await orNothing(startEngine());
+          if (!engine || !open) return;
+          const review = await orNothing(relabel(game, full, engine));
+          if (!review) return;
+          update({ review });
+          return void (await orNothing(library.saveReview(id, review)));
+        }
         const quick = await orNothing(library.savedReview(id, DEPTH.quick));
         update(quick ? { review: quick, stage: "full" } : { stage: "quick" });
         if (!open) return;

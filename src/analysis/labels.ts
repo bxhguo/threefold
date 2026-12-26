@@ -1,7 +1,7 @@
-import { Chess, type Move, type Square } from "chess.js";
-import { captureCheck, exchangeGain } from "./captureCheck.ts";
+import { Chess, type Move } from "chess.js";
+import type { MoveReview } from "./analyze.ts";
+import { captureCheck } from "./captureCheck.ts";
 import { BOOK_MAX_LOSS, BRILLIANT, GREAT, MISS } from "./constants.ts";
-import { pass } from "./threats.ts";
 
 export type Label = "forced" | "book" | "brilliant" | "great" | "miss";
 
@@ -30,23 +30,24 @@ export function isBrilliant(f: MoveFacts): boolean {
     .some((other) => other.lan !== f.move.lan && sacrifice(other) <= BRILLIANT.alternativeMaxSacrifice);
 }
 
-/** The opponent could have won this piece if the mover had passed. */
-function wasUnderAttack(before: string, square: Square): boolean {
-  return exchangeGain(pass(before), square) > 0;
+/** Taking back is too easy to find to be Great. */
+export const isRecapture = (move: Move, previous: Move | undefined) =>
+  move.captured !== undefined && previous?.captured !== undefined && previous.to === move.to;
+
+/** Great, the first way: the opponent slipped, and the best reply changed who's doing well. The win chances are the mover's. */
+export function turnedGame(moves: readonly MoveReview[], ply: number): { from: number; to: number } | null {
+  const [slip, reply] = [moves[ply - 1], moves[ply]];
+  if (!slip || !reply || reply.grade !== "best") return null;
+  const [from, to] = [100 - slip.winBefore, reply.winAfter];
+  return from < GREAT.winningFrom && to >= GREAT.evenFrom && to - from >= GREAT.minGain ? { from, to } : null;
 }
 
-/** Every Great rule except the second-best move, which needs its own search. */
-export function couldBeGreat(f: MoveFacts): boolean {
-  if (f.loss >= GREAT.maxLoss || f.winBefore >= GREAT.maxWinBefore) return false;
-  if (new Chess(f.move.before).inCheck()) return false;
-  if (f.move.captured && f.previous?.captured && f.previous.to === f.move.to) return false;
-  return f.move.captured !== undefined || !wasUnderAttack(f.move.before, f.move.from);
-}
-
-const band = (win: number) => (win >= GREAT.winningFrom ? 2 : win >= GREAT.evenFrom ? 1 : 0);
+/** Great, the second way: the only good move. This is every rule except the second-best move, which needs its own search. */
+export const couldBeOnlyGoodMove = (f: MoveFacts) =>
+  f.loss < GREAT.maxLoss && f.winBefore < GREAT.maxWinBefore && f.winAfter >= GREAT.evenFrom;
 
 /** @param best and second: win chances from the two-line search */
-export const isOnlyGoodMove = (best: number, second: number) => best - second >= GREAT.minGap && band(second) < band(best);
+export const isOnlyGoodMove = (best: number, second: number) => best - second >= GREAT.minGap;
 
 export const isMiss = (f: MoveFacts) =>
   f.previousLoss >= MISS.opponentMinLoss &&
