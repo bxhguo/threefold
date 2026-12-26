@@ -3,7 +3,6 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { isError } from "../analysis/analyze.ts";
 import type { Game } from "../analysis/game.ts";
 import { startingClock } from "../analysis/pgnFile.ts";
-import { deservesBetterMove } from "../analysis/reasons.ts";
 import { Board, EvalBar } from "./Board.tsx";
 import { Graph, MoveCard, MoveList, Summary } from "./Panel.tsx";
 import { useReview } from "./useReview.ts";
@@ -101,7 +100,7 @@ export function Review({ game, pgn, side, start = 0 }: Props) {
             bottom={bottom}
             last={move && move.from + move.to}
             mark={judged && markOf(judged)}
-            better={judged && deservesBetterMove(judged) ? judged.best.pv[0] : undefined}
+            better={judged && judged.grade !== "best" ? judged.best.pv[0] : undefined}
           />
         </div>
         <Player game={game} color={bottom} ply={ply} />

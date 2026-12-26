@@ -1,9 +1,10 @@
 import type { Color } from "chess.js";
-import { type MouseEvent, useEffect, useRef } from "react";
+import { type MouseEvent, useEffect, useMemo, useRef } from "react";
 import { adjustForRating } from "../analysis/accuracy.ts";
 import { type GameReview, isError, type MoveReview } from "../analysis/analyze.ts";
 import type { Game } from "../analysis/game.ts";
-import { deservesBetterMove, reasonFor, sanLine } from "../analysis/reasons.ts";
+import { REASONS } from "../analysis/constants.ts";
+import { explain, sanLine } from "../analysis/reasons.ts";
 import { Mark, markIds, markName } from "./art.tsx";
 import type { ReviewState } from "./useReview.ts";
 import { markOf, moveNumber, verdict } from "./words.ts";
@@ -104,7 +105,10 @@ function Verdict({ game, review, judged, side }: { game: Game; review: GameRevie
   const mark = markOf(judged);
   const mine = color === side;
   const player = (color === "w" ? game.headers.White : game.headers.Black) || (color === "w" ? "White" : "Black");
-  const reason = reasonFor(move, judged, mine ? "your" : side ? "their" : "the");
+  const whose = mine ? "your" : side ? "their" : "the";
+  const isBest = judged.grade === "best";
+  // Kept, because the page draws again for every move the deeper check gets through.
+  const reasons = useMemo(() => (isBest ? null : explain(move, judged, whose)), [move, judged, whose, isBest]);
   const [before, after] = [Math.round(judged.winBefore), Math.round(judged.winAfter)];
   const number = moveNumber(ply, game.first);
   const reply = sanLine(move.before, judged.played.pv, LINE_LENGTH).slice(1);
@@ -126,12 +130,14 @@ function Verdict({ game, review, judged, side }: { game: Game; review: GameRevie
       )}
       {mark === "book" && review.opening.name && <p>{review.opening.name}</p>}
       {mark === "great" && <p>The only move that keeps {mine ? "your" : "their"} position.</p>}
-      {reason && <p>{reason}</p>}
-      {deservesBetterMove(judged) && (
+      {reasons?.problem && <p>{reasons.problem}</p>}
+      {reasons && (
         <dl>
-          <dt>Better</dt>
+          <dt>Best</dt>
           <dd className="better"><LineText sans={sanLine(move.before, judged.best.pv, LINE_LENGTH)} ply={ply} first={game.first} strong /></dd>
-          {reply.length > 0 && (
+          <dt>Why</dt>
+          <dd className="why">{reasons.why}</dd>
+          {reply.length > 0 && judged.loss >= REASONS.minLoss && (
             <>
               <dt>After {judged.san}</dt>
               <dd><LineText sans={reply} ply={ply + 1} first={game.first} /></dd>

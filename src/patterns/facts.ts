@@ -1,9 +1,10 @@
 import { Chess, type Color } from "chess.js";
 import { type GameReview, type Grade, isError, type MoveReview } from "../analysis/analyze.ts";
-import { captureCheck, pieceValue, promotionGain } from "../analysis/captureCheck.ts";
+import { captureCheck } from "../analysis/captureCheck.ts";
 import { PATTERNS as P } from "../analysis/constants.ts";
 import type { Game } from "../analysis/game.ts";
 import { describeOpening, type Outcome, outcomeFor, startingClock } from "../analysis/pgnFile.ts";
+import { other, swing } from "../analysis/threats.ts";
 import type { Line } from "../engine/engine.ts";
 
 export const PHASES = ["opening", "middlegame", "endgame"] as const;
@@ -73,22 +74,6 @@ function phaseOf(fen: string, moveNumber: number): Phase {
 
 const clockOf = (share: number): Clock => (share > P.plentyOfTime ? "plenty" : share >= P.shortOfTime ? "some" : "short");
 
-/**
- * The material `side` is up after `count` half-moves of a line, compared with the start. The half-move after
- * that is looked at too, so taking something that is taken straight back isn't a gain.
- */
-export function lineGain(fen: string, line: string[], count: number, side: Color): number {
-  const chess = new Chess(fen);
-  let balance = 0;
-  let atEnd = 0;
-  for (const [i, text] of line.slice(0, count + 1).entries()) {
-    const move = chess.move({ from: text.slice(0, 2), to: text.slice(2, 4), promotion: text[4] });
-    balance += (move.color === side ? 1 : -1) * (pieceValue(move.captured) + promotionGain(move));
-    atEnd = i < count ? balance : Math.min(atEnd, balance);
-  }
-  return atEnd;
-}
-
 const matesFor = ({ mate }: Line) => mate !== null && mate > 0;
 const matesAgainst = ({ mate }: Line) => mate !== null && mate < 0;
 
@@ -100,9 +85,9 @@ function mistakeType(game: Game, review: MoveReview): Mistake | null {
   if (matesFor(best) && !matesFor(played)) return "missed mate";
   if (matesAgainst(played) && !matesAgainst(best)) return "allowed mate";
   if (captureCheck(new Chess(move.after), move) >= P.minMaterial) return "hung a piece";
-  const [could, did] = [best, played].map(({ pv }) => lineGain(move.before, pv, P.lineLength, move.color)) as [number, number];
+  const [could, did] = [best, played].map(({ pv }) => swing(move.before, pv, P.lineLength, move.color).gain) as [number, number];
   // Counted from before my move, so an even trade that I started isn't a loss.
-  const theirs = lineGain(move.before, played.pv, P.lineLength + 1, move.color === "w" ? "b" : "w");
+  const theirs = swing(move.before, played.pv, P.lineLength + 1, other(move.color)).gain;
   // Winning a knight still misses something when a queen was there to take.
   const missed = could > 0 ? could - did : 0;
   if (missed >= P.minMaterial && could >= P.minMaterial) return "missed material";

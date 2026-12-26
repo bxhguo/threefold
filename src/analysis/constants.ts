@@ -60,14 +60,19 @@ export const MISS = {
   maxWinAfter: 55,
 };
 
-/** When the review page explains a move, and which simple reasons it can give. */
+/** Explaining moves on the review page. Chess.com doesn't publish how it does this, so these are ours. */
 export const REASONS = {
-  /** Moves that lose this much show the better move. */
+  /** Moves that lose this much get a sentence on what went wrong. */
   minLoss: 5,
-  /** A missed mate this short is worth pointing out even if the move played still wins. */
-  shortMate: 3,
-  /** Material a reason has to be about, in pawns. */
+  /** Material a hanging or attacked piece has to be worth, in pawns. */
   minMaterial: 2,
+  /** How many half-moves of a line can win material. */
+  lineLength: 5,
+  /** A piece is more active when it gains this many squares. */
+  moreSquares: 4,
+  /** Two moves this close, in a position this many centipawns up or down, are both winning or both losing. */
+  closeLoss: 5,
+  decided: 500,
 };
 
 /** The patterns page. */

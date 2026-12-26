@@ -1,6 +1,7 @@
 import { Chess, type Move, type Square } from "chess.js";
 import { captureCheck, exchangeGain } from "./captureCheck.ts";
 import { BOOK_MAX_LOSS, BRILLIANT, GREAT, MISS } from "./constants.ts";
+import { pass } from "./threats.ts";
 
 export type Label = "forced" | "book" | "brilliant" | "great" | "miss";
 
@@ -31,9 +32,7 @@ export function isBrilliant(f: MoveFacts): boolean {
 
 /** The opponent could have won this piece if the mover had passed. */
 function wasUnderAttack(before: string, square: Square): boolean {
-  const [board, turn, castling, , ...counters] = before.split(" ");
-  const passed = new Chess([board, turn === "w" ? "b" : "w", castling, "-", ...counters].join(" "));
-  return exchangeGain(passed, square) > 0;
+  return exchangeGain(pass(before), square) > 0;
 }
 
 /** Every Great rule except the second-best move, which needs its own search. */

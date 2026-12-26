@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { type GameReview, gradeFor, type MoveReview } from "../src/analysis/analyze.ts";
 import { type Game, parseGame, uci } from "../src/analysis/game.ts";
 import type { Line } from "../src/engine/engine.ts";
-import { type GameFacts, gameFacts, lineGain, type MoveFact } from "../src/patterns/facts.ts";
+import { type GameFacts, gameFacts, type MoveFact } from "../src/patterns/facts.ts";
+import { swing } from "../src/analysis/threats.ts";
 import { enough, findPatterns } from "../src/patterns/patterns.ts";
 
 const line = (moves: string, mate: number | null = null): Line => ({ cp: 0, mate, pv: moves.split(" ") });
@@ -67,17 +68,17 @@ describe("what a move counts as", () => {
 describe("material in a line", () => {
   const open = "r3k3/8/8/3p4/8/8/8/R3K1N1 w - - 0 1";
   it("counts captures by both sides", () => {
-    expect(lineGain(open, "a1a8 e8d7 a8d8 d7d8".split(" "), 5, "w")).toBe(0);
-    expect(lineGain(open, "a1a8 e8d7 a8a1".split(" "), 5, "w")).toBe(5);
-    expect(lineGain(open, "a1a8 e8d7 a8a1".split(" "), 5, "b")).toBe(-5);
+    expect(swing(open, "a1a8 e8d7 a8d8 d7d8".split(" "), 5, "w").gain).toBe(0);
+    expect(swing(open, "a1a8 e8d7 a8a1".split(" "), 5, "w").gain).toBe(5);
+    expect(swing(open, "a1a8 e8d7 a8a1".split(" "), 5, "b").gain).toBe(-5);
   });
   it("doesn't count a capture that is taken back on the next half-move", () => {
     const fen = "3rk3/8/8/3n4/8/8/8/3QK3 w - - 0 1";
-    expect(lineGain(fen, "d1d5 d8d5".split(" "), 1, "w")).toBe(3 - 9);
-    expect(lineGain(fen, "d1d5 e8e7".split(" "), 1, "w")).toBe(3);
+    expect(swing(fen, "d1d5 d8d5".split(" "), 1, "w").gain).toBe(3 - 9);
+    expect(swing(fen, "d1d5 e8e7".split(" "), 1, "w").gain).toBe(3);
   });
   it("counts what a promotion gains", () => {
-    expect(lineGain("8/P3k3/8/8/8/8/8/4K3 w - - 0 1", ["a7a8q"], 5, "w")).toBe(8);
+    expect(swing("8/P3k3/8/8/8/8/8/4K3 w - - 0 1", ["a7a8q"], 5, "w").gain).toBe(8);
   });
 });
 

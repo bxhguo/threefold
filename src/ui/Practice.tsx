@@ -5,7 +5,7 @@ import { PRACTICE } from "../analysis/constants.ts";
 import type { Game } from "../analysis/game.ts";
 import { loadGame } from "../analysis/loadGame.ts";
 import { describeDate, type Kind, kindName } from "../analysis/pgnFile.ts";
-import { reasonFor, sanLine } from "../analysis/reasons.ts";
+import { explain, sanLine } from "../analysis/reasons.ts";
 import { winChance } from "../analysis/winChance.ts";
 import type { Engine } from "../engine/engine.ts";
 import { startEngine } from "../engine/worker.ts";
@@ -301,6 +301,7 @@ function Solver({ puzzle, game: { saved, headers }, attempt, setAttempt, check, 
     return chess.fen();
   }, [before, move]);
   const previous = game.moves[ply - 1];
+  const reasons = useMemo(() => explain(game.moves[ply]!, { loss: fact.loss, best, played: fact.played }, "your"), [game, ply, fact, best]);
   const loss = attempt.stage === "wrong" ? attempt.loss : undefined;
 
   const go = useRef<HTMLButtonElement>(null);
@@ -356,9 +357,9 @@ function Solver({ puzzle, game: { saved, headers }, attempt, setAttempt, check, 
               </h2>
               <p>
                 In the game you played <b>{named(mine)}</b>, and your win chance went from {drop(fact.winBefore, fact.loss)}.{" "}
-                {reasonFor(game.moves[ply]!, { loss: fact.loss, best, played: fact.played }, "your")}
+                {reasons.problem}
               </p>
-              <dl><dt>Best</dt><dd className="better">{line(best.pv)}</dd><dt>Yours</dt><dd>{line(fact.played.pv)}</dd></dl>
+              <dl><dt>Best</dt><dd className="better">{line(best.pv)}</dd><dt>Why</dt><dd className="why">{reasons.why}</dd><dt>Yours</dt><dd>{line(fact.played.pv)}</dd></dl>
               <small>
                 {[`Against ${(side === "w" ? headers.Black : headers.White) || "Unknown"}`, describeDate(headers)].filter(Boolean).join(", ")}.{" "}
                 {attempt.stage === "shown" ? "This one goes back to the start." : <ComesBack progress={progress} now={now} />}

@@ -6,7 +6,24 @@ export const pieceValue = (piece: PieceSymbol | undefined) =>
 
 export const promotionGain = ({ promotion }: Pick<Move, "promotion">) => (promotion ? pieceValue(promotion) - pieceValue("p") : 0);
 
-const attackerCost = (move: Move) => (move.piece === "k" ? Infinity : pieceValue(move.piece));
+const attackerCost = (chess: Chess, from: Square) => {
+  const { type } = chess.get(from)!;
+  return type === "k" ? Infinity : pieceValue(type);
+};
+
+/** Plays the cheapest legal capture on a square, or returns null when there isn't one. */
+function capture(chess: Chess, to: Square): Move | null {
+  const attackers = chess.attackers(to, chess.turn()).map((from) => ({ from, cost: attackerCost(chess, from) }));
+  for (const { from } of attackers.sort((a, b) => a.cost - b.cost)) {
+    try {
+      // The promotion only counts when a pawn gets there. Trying is much faster than listing every legal move.
+      return chess.move({ from, to, promotion: "q" });
+    } catch {
+      // A pinned piece, or a king that would step into check.
+    }
+  }
+  return null;
+}
 
 /**
  * The most material the side to move can win by capturing on one square, cheapest
@@ -16,17 +33,11 @@ const attackerCost = (move: Move) => (move.piece === "k" ? Infinity : pieceValue
 export function exchangeGain(chess: Chess, square: Square): number {
   const target = chess.get(square);
   if (!target) return 0;
-  // Asking for the attackers' moves alone is much faster than listing every legal move.
-  const captures = chess
-    .attackers(square, chess.turn())
-    .flatMap((from) => chess.moves({ square: from, verbose: true }))
-    .filter((m) => m.to === square && m.captured && (!m.promotion || m.promotion === "q"));
-  if (!captures.length) return 0;
-  const capture = captures.reduce((a, b) => (attackerCost(b) < attackerCost(a) ? b : a));
-  chess.move({ from: capture.from, to: capture.to, promotion: capture.promotion });
+  const taken = capture(chess, square);
+  if (!taken) return 0;
   const reply = exchangeGain(chess, square);
   chess.undo();
-  return Math.max(0, pieceValue(target.type) + promotionGain(capture) - reply);
+  return Math.max(0, pieceValue(target.type) + promotionGain(taken) - reply);
 }
 
 /**
