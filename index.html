@@ -1,14 +1,120 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#eceef6" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Threefold</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="/returning.js"></script>
+<title>Threefold: find where your chess games turn</title>
+<meta name="description" content="Grades every move in your chess.com games, finds the mistakes you repeat and turns them into puzzles. Free, and it all runs in your browser.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#13161c">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=chillax@500,600&display=swap">
+<link rel="stylesheet" href="./src/front/page.css">
+</head>
+<body id="top">
+<header class="nav">
+  <div class="container nav__bar">
+    <a class="skip" href="#main">Skip to the page</a>
+    <a class="nav__logo" href="#top"><!--picture:logo-->Threefold</a>
+    <nav aria-label="Main"><a href="#review">Review</a><a href="#patterns">Patterns</a><a href="#practice">Practice</a><a href="#questions">Questions</a></nav>
+    <a class="btn" href="app.html">Open the app</a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-h">
+    <div class="hero__words">
+      <h1 id="hero-h">Find where your games turn</h1>
+      <p>Threefold grades every move you played on chess.com, free, in your browser.</p>
+      <form class="find" action="app.html" novalidate>
+        <label for="player">Your chess.com username</label>
+        <div class="find__row"><input id="player" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" required aria-describedby="player-err"><button class="btn btn--primary" type="submit">Find my games</button></div>
+        <p class="find__error" id="player-err" role="status"></p>
+      </form>
+    </div>
+    <div class="horizon">
+      <!--picture:horizon-->
+      <div class="cursor"><div class="cursor__y"><span class="knob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></span></div></div>
+    </div>
+    <input class="visually-hidden" id="ply" type="range" min="0" max="{{last}}" value="0" aria-label="Move through the Opera Game">
+    <div class="hero__says"><!--picture:says--></div>
+    <div class="hero__board"><!--picture:stage--></div>
+    <div class="steps"><button class="btn" type="button" data-step="-1" aria-label="Previous move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="btn" type="button" data-step="1" aria-label="Next move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <script type="application/json" id="game">{{game}}</script>
+  </section>
+
+  <section class="container split split--wide" id="review" aria-labelledby="review-h">
+    <div class="words">
+      <h2 id="review-h">Every move gets a grade and a reason</h2>
+      <p class="lead">Stockfish 19 checks each move, shows the better one and says why.</p>
+      <p>This is the eighth move of the same game. <a href="app.html#opera">Open the whole review</a></p>
+    </div>
+    <div class="shot sheet"><!--picture:review--></div>
+  </section>
+
+  <section class="band band--ink" id="patterns" aria-labelledby="patterns-h" style="--tear:{{tearA}}">
+    <div class="container split">
+      <div class="words">
+        <h2 id="patterns-h">Then it adds up the mistakes you repeat</h2>
+        <p class="lead">Every part of your play against your own average.</p>
+        <!--picture:pills-->
+        <p class="quiet">Bullet, blitz, rapid and daily are never mixed.</p>
+      </div>
+      <div class="panels"><!--picture:panels--></div>
+    </div>
+  </section>
+
+  <section class="container practice" id="practice" aria-labelledby="practice-h">
+    <h2 id="practice-h">Your worst moves come back as puzzles</h2>
+    <figure class="sheet practice__a"><!--picture:before--></figure>
+    <figure class="sheet practice__b"><!--picture:after--></figure>
+    <div class="practice__c"><p class="lead">Solve one and it returns after each of these.</p><!--picture:days--></div>
+  </section>
+
+  <section class="band band--pear" id="import" aria-labelledby="import-h" style="--tear:{{tearB}}">
+    <div class="container split">
+      <h2 id="import-h">A username is all it needs</h2>
+      <ul class="needs">
+        <li><h3>Months of games</h3><p>Pick a first and a last month from chess.com.</p></li>
+        <li><h3>Any PGN</h3><p>One pasted game, or a file of hundreds.</p></li>
+        <li><h3>One backup file</h3><p>It carries everything to your next device.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="container split" id="questions" aria-labelledby="questions-h">
+    <div class="words"><h2 id="questions-h">Before you start</h2></div>
+    <div class="faq">
+      <details open><summary>Do I have to sign in to chess.com?</summary><p>No. Chess.com publishes every player’s finished games, so your username is enough.</p></details>
+      <details><summary>Will the grades match chess.com’s?</summary><p>Not always. Threefold follows the limits chess.com publishes and estimates the rest.</p></details>
+      <details><summary>Why is it free?</summary><p>The engine runs on your own computer, so there are no servers to pay for.</p></details>
+      <details><summary>Can I use it on a phone?</summary><p>Yes, in the phone’s browser. A computer gets through a long import faster.</p></details>
+    </div>
+  </section>
+
+  <section class="container split close" aria-labelledby="close-h">
+    <div class="words">
+      <h2 id="close-h">Start with your last three months</h2>
+      <form class="find" action="app.html" novalidate>
+        <label for="player2">Your chess.com username</label>
+        <div class="find__row"><input id="player2" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" required aria-describedby="player2-err"><button class="btn btn--primary" type="submit">Find my games</button></div>
+        <p class="find__error" id="player2-err" role="status"></p>
+      </form>
+    </div>
+    <div class="close__board" role="img" aria-label="The end of the Opera Game: checkmate by a rook and a bishop"><!--picture:mate--></div>
+  </section>
+</main>
+
+<footer class="band band--foot" style="--tear:{{tearC}}">
+  <div class="container foot">
+    <p class="nav__logo"><!--picture:logo-->Threefold</p>
+    <nav aria-label="On this page"><h3>What it does</h3><a href="#review">Review</a><a href="#patterns">Patterns</a><a href="#practice">Practice</a></nav>
+    <nav aria-label="Ways in"><h3>Ways in</h3><a href="app.html">Import from chess.com</a><a href="app.html#add">Paste a game</a><a href="app.html#add">Restore a backup</a></nav>
+    <p class="legal">Free software under the <a href="stockfish-LICENSE.txt">GPL-3.0 licence</a>, with no warranty. <!--source--><a href="licences.txt">Other licences</a>. The engine is <a href="{{engineSource}}">Stockfish 19</a>. The example patterns are {{games}} games it played against itself. Not connected to Chess.com.</p>
+  </div>
+</footer>
+<script type="module" src="/src/front/horizon.ts"></script>
+<script type="module" src="/src/front/find.ts"></script>
+</body>
 </html>

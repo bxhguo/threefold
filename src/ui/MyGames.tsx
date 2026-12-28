@@ -50,21 +50,30 @@ export function MyGames({ state, note, setNote, kind, setKind, open, showPattern
       <Reviewing state={state} />
       {problem && <p className="problem" role="alert">{problem}</p>}
       {shown && (
-        <>
-          <div className="choose">
-            <KindTabs kinds={kinds} shown={shown.id} setKind={setKind} />
-            <div className="ways">
-              <button className="btn" onClick={practise}>Practice</button>
-              <button className="btn main" onClick={showPatterns}>{kindName[shown.id]} patterns</button>
+        <div className="cols">
+          <KindTabs kinds={kinds} shown={shown.id} setKind={setKind} />
+          <div className="ways">
+            <div className="tiles">
+              <Tile main name={`${kindName[shown.id]} patterns`} about="What costs you the most" go={showPatterns} />
+              <Tile name="Practice" about="Puzzles from your mistakes" go={practise} />
             </div>
+            <Backup note={note} setNote={setNote} />
           </div>
-          <GameList games={shown.games} active={state.active} open={(saved) => setProblem(open(saved))} />
-        </>
+          <div className="lists"><GameList games={shown.games} active={state.active} open={(saved) => setProblem(open(saved))} /></div>
+        </div>
       )}
-      <Backup note={note} setNote={setNote} />
+      {!shown && <Backup note={note} setNote={setNote} />}
     </main>
   );
 }
+
+const Tile = ({ name, about, main, go }: { name: string; about: string; main?: boolean; go: () => void }) => (
+  <button className={`tile${main ? " main" : ""}`} onClick={go}>
+    <b>{name}</b>
+    <span>{about}</span>
+    <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h12M10 4l5 5-5 5" /></svg>
+  </button>
+);
 
 export const Unsaved = () => (
   <p className="problem" role="alert">
@@ -131,6 +140,7 @@ function Reviewing({ state }: { state: LibraryState }) {
   const total = games.length;
   if (!total) return null;
   const done = total - waiting.length - failed;
+  const estimates = games.some(({ saved }) => hasResult(saved, DEPTH.quick) && !hasResult(saved, DEPTH.full)) && " A score with ~ is an estimate. Opening the game checks it in full.";
   const failures = failed > 0 && ` ${count(failed, "game")} couldn't be reviewed. Open ${failed === 1 ? "it" : "one"} to try again.`;
   if (!waiting.length) {
     const looking = paused || problem ? 0 : games.filter(needsPuzzles).length;
@@ -138,6 +148,7 @@ function Reviewing({ state }: { state: LibraryState }) {
       <p>
         {failed ? <>{done} of {total} games are reviewed.{failures}</> : total === 1 ? "Your game is reviewed." : `All ${total} games are reviewed.`}
         {looking > 0 && ` Looking for puzzles in ${count(looking, "game")}.`}
+        {estimates}
       </p>
     );
   }
@@ -157,7 +168,7 @@ function Reviewing({ state }: { state: LibraryState }) {
           {failures}
         </p>
         <progress max={plies} value={plies - left} aria-label="Games reviewed" />
-        {!problem && !elsewhere && <small>{paused ? "Nothing is lost while it's paused." : "You can open any game now, or close Threefold and carry on later."}</small>}
+        {!problem && !elsewhere && <small>{paused ? "Nothing is lost while it's paused." : "You can open any game now, or close Threefold and carry on later."}{estimates}</small>}
       </div>
       {problem
         ? <button className="btn" onClick={() => library.retryReviews()}>Try again</button>

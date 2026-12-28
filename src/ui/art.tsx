@@ -68,20 +68,19 @@ export const Glyph = ({ id, transform }: { id: MarkId; transform?: string }) => 
 
 /** @param named false where the grade's name is already written beside it */
 export const Mark = ({ id, named = true }: { id: MarkId; named?: boolean }) => (
-  <svg className="mark" viewBox="0 0 24 24" {...(named ? { role: "img", "aria-label": markName(id) } : { "aria-hidden": true })}>
+  <svg className="gm" viewBox="0 0 24 24" {...(named ? { role: "img", "aria-label": markName(id) } : { "aria-hidden": true })}>
     <Glyph id={id} />
   </svg>
 );
 
-export const Logo = () => (
-  <div className="logo">
-    <svg viewBox="0 0 28 28" aria-hidden="true">
-      <g stroke="#1f2350" strokeWidth="2" strokeLinejoin="round">
-        <path fill="#f7b6c8" d="M11 9h14v17H11z" />
-        <path fill="#ffe07a" d="M7 5.500h14v17H7z" />
-        <path fill="#fff" d="M3 2h14v17H3z" />
-      </g>
-    </svg>
-    Threefold
-  </div>
+/** Three boards in a stack, for the position that comes up three times. */
+export const LogoMark = () => (
+  <svg viewBox="0 0 28 28" aria-hidden="true">
+    <g className="stack" strokeWidth="2" strokeLinejoin="round">
+      <path className="s3" d="M11 9h14v17H11z" />
+      <path className="s2" d="M7 5.500h14v17H7z" />
+      <path className="s1" d="M3 2h14v17H3z" />
+    </g>
+  </svg>
 );
+export const Logo = () => <div className="logo"><LogoMark />Threefold</div>;

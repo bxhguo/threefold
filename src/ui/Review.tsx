@@ -1,6 +1,6 @@
 import type { Color } from "chess.js";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { isError } from "../analysis/analyze.ts";
+import { type GameReview, isError } from "../analysis/analyze.ts";
 import type { Game } from "../analysis/game.ts";
 import { startingClock } from "../analysis/pgnFile.ts";
 import { Board, EvalBar } from "./Board.tsx";
@@ -19,7 +19,7 @@ function Player({ game, color, ply, notMe }: { game: Game; color: Color; ply: nu
   return (
     <div className="player">
       <i className={`side ${color}`} />
-      {(color === "w" ? headers.White : headers.Black) || (color === "w" ? "White" : "Black")}
+      <span className="who">{(color === "w" ? headers.White : headers.Black) || (color === "w" ? "White" : "Black")}</span>
       {elo && /^\d+$/.test(elo) && <small>{elo}</small>}
       {notMe && <button className="link" onClick={notMe}>Not you?</button>}
       {timed && clock !== null && <time className={clock < LOW_CLOCK ? "low" : undefined}>{formatClock(clock)}</time>}
@@ -44,10 +44,12 @@ interface Props {
   changeSide: () => void;
   /** Half-moves already played when the page opens. */
   start?: number;
+  /** A finished review to show, for an example that isn't saved. */
+  example?: GameReview;
 }
 
-export function Review({ game, pgn, side, picked, changeSide, start = 0 }: Props) {
-  const { retry, ...state } = useReview(game, pgn, side);
+export function Review({ game, pgn, side, picked, changeSide, start = 0, example }: Props) {
+  const { retry, ...state } = useReview(game, pgn, side, example);
   const { review } = state;
   const [ply, setPly] = useState(start);
   const [bottom, setBottom] = useState<Color>(side ?? "w");
@@ -97,6 +99,7 @@ export function Review({ game, pgn, side, picked, changeSide, start = 0 }: Props
 
   return (
     <main className="review">
+      <h1 className="visually-hidden">{game.headers.White || "White"} vs {game.headers.Black || "Black"}</h1>
       <section>
         {player(top)}
         <div className="play" ref={board}>
@@ -120,8 +123,8 @@ export function Review({ game, pgn, side, picked, changeSide, start = 0 }: Props
         </div>
       </section>
       <section className="sheet">
-        <Graph {...shared} errors={errors} />
         <MoveCard {...shared} errors={errors} state={state} retry={retry} />
+        <Graph {...shared} errors={errors} />
         <div className="lower">
           <MoveList {...shared} go={step} />
           <Summary game={game} review={review} side={side} state={state} retry={retry} />

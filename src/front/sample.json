@@ -1,0 +1,1750 @@
+{
+ "opera": {
+  "engine": "stockfish-19.0.2-lite-single",
+  "depth": 18,
+  "checkedGreat": true,
+  "labelRules": 2,
+  "moves": [
+   {
+    "ply": 0,
+    "color": "w",
+    "san": "e4",
+    "uci": "e2e4",
+    "winBefore": 52.57517538936253,
+    "winAfter": 52.57517538936253,
+    "loss": 0,
+    "grade": "best",
+    "label": "book",
+    "best": {
+     "cp": 28,
+     "mate": null,
+     "pv": [
+      "e2e4",
+      "e7e5",
+      "g1f3",
+      "b8c6",
+      "d2d4",
+      "e5d4",
+      "f3d4",
+      "g8f6",
+      "d4c6",
+      "b7c6"
+     ]
+    },
+    "played": {
+     "cp": 28,
+     "mate": null,
+     "pv": [
+      "e2e4",
+      "e7e5",
+      "g1f3",
+      "b8c6",
+      "d2d4",
+      "e5d4",
+      "f3d4",
+      "g8f6",
+      "d4c6",
+      "b7c6"
+     ]
+    }
+   },
+   {
+    "ply": 1,
+    "color": "b",
+    "san": "e5",
+    "uci": "e7e5",
+    "winBefore": 47.51664103476071,
+    "winAfter": 47.51664103476071,
+    "loss": 0,
+    "grade": "best",
+    "label": "book",
+    "best": {
+     "cp": -27,
+     "mate": null,
+     "pv": [
+      "e7e5",
+      "g1f3",
+      "b8c6",
+      "d2d4",
+      "e5d4",
+      "f3d4",
+      "f8c5",
+      "d4b3",
+      "c5b6",
+      "b1c3"
+     ]
+    },
+    "played": {
+     "cp": -27,
+     "mate": null,
+     "pv": [
+      "e7e5",
+      "g1f3",
+      "b8c6",
+      "d2d4",
+      "e5d4",
+      "f3d4",
+      "f8c5",
+      "d4b3",
+      "c5b6",
+      "b1c3"
+     ]
+    }
+   },
+   {
+    "ply": 2,
+    "color": "w",
+    "san": "Nf3",
+    "uci": "g1f3",
+    "winBefore": 53.21736834106171,
+    "winAfter": 53.21736834106171,
+    "loss": 0,
+    "grade": "best",
+    "label": "book",
+    "best": {
+     "cp": 35,
+     "mate": null,
+     "pv": [
+      "g1f3",
+      "b8c6",
+      "d2d4",
+      "e5d4",
+      "f3d4",
+      "f8b4",
+      "c2c3",
+      "b4c5",
+      "f1b5",
+      "c5b6"
+     ]
+    },
+    "played": {
+     "cp": 35,
+     "mate": null,
+     "pv": [
+      "g1f3",
+      "b8c6",
+      "d2d4",
+      "e5d4",
+      "f3d4",
+      "f8b4",
+      "c2c3",
+      "b4c5",
+      "f1b5",
+      "c5b6"
+     ]
+    }
+   },
+   {
+    "ply": 3,
+    "color": "b",
+    "san": "d6",
+    "uci": "d7d6",
+    "winBefore": 47.14948226881868,
+    "winAfter": 44.49923515875464,
+    "loss": 2.6502471100640435,
+    "grade": "good",
+    "label": "book",
+    "best": {
+     "cp": -31,
+     "mate": null,
+     "pv": [
+      "b8c6",
+      "d2d4",
+      "e5d4",
+      "f3d4",
+      "g8f6",
+      "d4c6",
+      "b7c6",
+      "f1d3",
+      "d7d5",
+      "e4e5"
+     ]
+    },
+    "played": {
+     "cp": -60,
+     "mate": null,
+     "pv": [
+      "d7d6",
+      "d2d4",
+      "g8f6",
+      "b1c3",
+      "b8d7",
+      "h2h3",
+      "f8e7",
+      "g2g4",
+      "c7c6",
+      "c1e3"
+     ]
+    }
+   },
+   {
+    "ply": 4,
+    "color": "w",
+    "san": "d4",
+    "uci": "d2d4",
+    "winBefore": 55.591684184482865,
+    "winAfter": 55.591684184482865,
+    "loss": 0,
+    "grade": "best",
+    "label": "book",
+    "best": {
+     "cp": 61,
+     "mate": null,
+     "pv": [
+      "d2d4",
+      "b8d7",
+      "f1c4",
+      "g8f6",
+      "d4e5",
+      "d7e5",
+      "f3e5",
+      "d6e5",
+      "d1d8",
+      "e8d8"
+     ]
+    },
+    "played": {
+     "cp": 61,
+     "mate": null,
+     "pv": [
+      "d2d4",
+      "b8d7",
+      "f1c4",
+      "g8f6",
+      "d4e5",
+      "d7e5",
+      "f3e5",
+      "d6e5",
+      "d1d8",
+      "e8d8"
+     ]
+    }
+   },
+   {
+    "ply": 5,
+    "color": "b",
+    "san": "Bg4",
+    "uci": "c8g4",
+    "winBefore": 45.501647940453175,
+    "winAfter": 40.63067778943678,
+    "loss": 4.870970151016394,
+    "grade": "good",
+    "label": "book",
+    "best": {
+     "cp": -49,
+     "mate": null,
+     "pv": [
+      "b8d7",
+      "f1c4",
+      "g8f6",
+      "d4e5",
+      "d7e5",
+      "f3e5",
+      "d6e5",
+      "d1d8",
+      "e8d8",
+      "f2f3"
+     ]
+    },
+    "played": {
+     "cp": -103,
+     "mate": null,
+     "pv": [
+      "c8g4",
+      "d4e5",
+      "b8c6",
+      "e5d6",
+      "f8d6",
+      "h2h3",
+      "g4h5",
+      "f1b5",
+      "d8d7",
+      "b1c3"
+     ]
+    }
+   },
+   {
+    "ply": 6,
+    "color": "w",
+    "san": "dxe5",
+    "uci": "d4e5",
+    "winBefore": 58.92446885683451,
+    "winAfter": 58.92446885683451,
+    "loss": 0,
+    "grade": "best",
+    "label": "book",
+    "best": {
+     "cp": 98,
+     "mate": null,
+     "pv": [
+      "d4e5",
+      "b8d7",
+      "e5d6",
+      "f8d6",
+      "f1e2",
+      "g8f6",
+      "f3d4",
+      "d6e5",
+      "d4b3",
+      "h7h5"
+     ]
+    },
+    "played": {
+     "cp": 98,
+     "mate": null,
+     "pv": [
+      "d4e5",
+      "b8d7",
+      "e5d6",
+      "f8d6",
+      "f1e2",
+      "g8f6",
+      "f3d4",
+      "d6e5",
+      "d4b3",
+      "h7h5"
+     ]
+    }
+   },
+   {
+    "ply": 7,
+    "color": "b",
+    "san": "Bxf3",
+    "uci": "g4f3",
+    "winBefore": 40.09888189823705,
+    "winAfter": 36.532817385496536,
+    "loss": 3.5660645127405175,
+    "grade": "good",
+    "label": null,
+    "best": {
+     "cp": -109,
+     "mate": null,
+     "pv": [
+      "b8c6",
+      "e5d6",
+      "f8d6",
+      "h2h3",
+      "g4h5",
+      "b1c3",
+      "g8f6",
+      "f1b5",
+      "d8e7",
+      "b5c6"
+     ]
+    },
+    "played": {
+     "cp": -150,
+     "mate": null,
+     "pv": [
+      "g4f3",
+      "d1f3",
+      "d6e5",
+      "f3b3",
+      "b8d7",
+      "c1e3",
+      "f8c5",
+      "e3c5",
+      "d7c5",
+      "b3b5"
+     ]
+    }
+   },
+   {
+    "ply": 8,
+    "color": "w",
+    "san": "Qxf3",
+    "uci": "d1f3",
+    "winBefore": 63.210681661426825,
+    "winAfter": 63.210681661426825,
+    "loss": 0,
+    "grade": "best",
+    "label": null,
+    "best": {
+     "cp": 147,
+     "mate": null,
+     "pv": [
+      "d1f3",
+      "d6e5",
+      "f3b3",
+      "b8d7",
+      "c1e3",
+      "f8c5",
+      "e3c5",
+      "d7c5",
+      "b3b5",
+      "c5d7"
+     ]
+    },
+    "played": {
+     "cp": 147,
+     "mate": null,
+     "pv": [
+      "d1f3",
+      "d6e5",
+      "f3b3",
+      "b8d7",
+      "c1e3",
+      "f8c5",
+      "e3c5",
+      "d7c5",
+      "b3b5",
+      "c5d7"
+     ]
+    }
+   },
+   {
+    "ply": 9,
+    "color": "b",
+    "san": "dxe5",
+    "uci": "d6e5",
+    "winBefore": 36.19200356575049,
+    "winAfter": 36.19200356575049,
+    "loss": 0,
+    "grade": "best",
+    "label": null,
+    "best": {
+     "cp": -154,
+     "mate": null,
+     "pv": [
+      "d6e5",
+      "f3b3",
+      "b8d7",
+      "c1e3",
+      "f8c5",
+      "e3c5",
+      "d7c5",
+      "b3b5",
+      "c5d7",
+      "b5b7"
+     ]
+    },
+    "played": {
+     "cp": -154,
+     "mate": null,
+     "pv": [
+      "d6e5",
+      "f3b3",
+      "b8d7",
+      "c1e3",
+      "f8c5",
+      "e3c5",
+      "d7c5",
+      "b3b5",
+      "c5d7",
+      "b5b7"
+     ]
+    }
+   },
+   {
+    "ply": 10,
+    "color": "w",
+    "san": "Bc4",
+    "uci": "f1c4",
+    "winBefore": 63.38176636011208,
+    "winAfter": 62.003967769694235,
+    "loss": 1.3777985904178465,
+    "grade": "excellent",
+    "label": null,
+    "best": {
+     "cp": 149,
+     "mate": null,
+     "pv": [
+      "f3b3",
+      "b8d7",
+      "c1e3",
+      "f8c5",
+      "e3c5",
+      "d7c5",
+      "b3b5",
+      "c5d7",
+      "b5b7",
+      "g8f6"
+     ]
+    },
+    "played": {
+     "cp": 133,
+     "mate": null,
+     "pv": [
+      "f1c4",
+      "d8f6",
+      "f3b3",
+      "b8d7",
+      "b3b7",
+      "a8b8",
+      "b7a6",
+      "f6a6",
+      "c4a6",
+      "d7c5"
+     ]
+    }
+   },
+   {
+    "ply": 11,
+    "color": "b",
+    "san": "Nf6",
+    "uci": "g8f6",
+    "winBefore": 37.82269364766759,
+    "winAfter": 27.009086783348245,
+    "loss": 10.813606864319347,
+    "grade": "mistake",
+    "label": null,
+    "best": {
+     "cp": -135,
+     "mate": null,
+     "pv": [
+      "d8f6",
+      "f3b3",
+      "b8d7",
+      "b3b7",
+      "a8b8",
+      "b7a6",
+      "f6a6",
+      "c4a6",
+      "d7c5",
+      "a6d3"
+     ]
+    },
+    "played": {
+     "cp": -270,
+     "mate": null,
+     "pv": [
+      "g8f6",
+      "f3b3",
+      "f8c5",
+      "c4f7",
+      "e8e7",
+      "f7d5",
+      "b8c6",
+      "d5c6",
+      "b7c6",
+      "e1g1"
+     ]
+    }
+   },
+   {
+    "ply": 12,
+    "color": "w",
+    "san": "Qb3",
+    "uci": "f3b3",
+    "winBefore": 74.62761887954177,
+    "winAfter": 74.62761887954177,
+    "loss": 0,
+    "grade": "best",
+    "label": "great",
+    "best": {
+     "cp": 293,
+     "mate": null,
+     "pv": [
+      "f3b3",
+      "f8c5",
+      "c4f7",
+      "e8e7",
+      "f7d5",
+      "b8d7",
+      "e1g1",
+      "c7c6",
+      "d5e6",
+      "c5b6"
+     ]
+    },
+    "played": {
+     "cp": 293,
+     "mate": null,
+     "pv": [
+      "f3b3",
+      "f8c5",
+      "c4f7",
+      "e8e7",
+      "f7d5",
+      "b8d7",
+      "e1g1",
+      "c7c6",
+      "d5e6",
+      "c5b6"
+     ]
+    }
+   },
+   {
+    "ply": 13,
+    "color": "b",
+    "san": "Qe7",
+    "uci": "d8e7",
+    "winBefore": 26.71971513914837,
+    "winAfter": 23.93633444711116,
+    "loss": 2.783380692037209,
+    "grade": "good",
+    "label": null,
+    "best": {
+     "cp": -274,
+     "mate": null,
+     "pv": [
+      "f8c5",
+      "c4f7",
+      "e8e7",
+      "f7d5",
+      "b8d7",
+      "e1g1",
+      "c7c6",
+      "d5e6",
+      "c5b6",
+      "e6d7"
+     ]
+    },
+    "played": {
+     "cp": -314,
+     "mate": null,
+     "pv": [
+      "d8e7",
+      "b3b7",
+      "e7b4",
+      "b7b4",
+      "f8b4",
+      "c1d2",
+      "b4d2",
+      "b1d2",
+      "e8e7",
+      "e1c1"
+     ]
+    }
+   },
+   {
+    "ply": 14,
+    "color": "w",
+    "san": "Nc3",
+    "uci": "b1c3",
+    "winBefore": 75.65911803366755,
+    "winAfter": 72.5531725133146,
+    "loss": 3.1059455203529467,
+    "grade": "good",
+    "label": null,
+    "best": {
+     "cp": 308,
+     "mate": null,
+     "pv": [
+      "b3b7",
+      "e7b4",
+      "b7b4",
+      "f8b4",
+      "c1d2",
+      "b4d2",
+      "b1d2",
+      "e8e7",
+      "e1c1",
+      "a7a5"
+     ]
+    },
+    "played": {
+     "cp": 264,
+     "mate": null,
+     "pv": [
+      "b1c3",
+      "c7c6",
+      "c1g5",
+      "e8d8",
+      "c4f7",
+      "d8c7",
+      "e1c1",
+      "b8d7",
+      "a2a4",
+      "h7h6"
+     ]
+    }
+   },
+   {
+    "ply": 15,
+    "color": "b",
+    "san": "c6",
+    "uci": "c7c6",
+    "winBefore": 25.792969147168222,
+    "winAfter": 25.792969147168222,
+    "loss": 0,
+    "grade": "best",
+    "label": null,
+    "best": {
+     "cp": -287,
+     "mate": null,
+     "pv": [
+      "c7c6",
+      "c1g5",
+      "a7a5",
+      "e1c1",
+      "b8a6",
+      "c3b5",
+      "a6c5",
+      "b3f3",
+      "c5e4",
+      "g5f6"
+     ]
+    },
+    "played": {
+     "cp": -287,
+     "mate": null,
+     "pv": [
+      "c7c6",
+      "c1g5",
+      "a7a5",
+      "e1c1",
+      "b8a6",
+      "c3b5",
+      "a6c5",
+      "b3f3",
+      "c5e4",
+      "g5f6"
+     ]
+    }
+   },
+   {
+    "ply": 16,
+    "color": "w",
+    "san": "Bg5",
+    "uci": "c1g5",
+    "winBefore": 73.92412438359773,
+    "winAfter": 73.92412438359773,
+    "loss": 0,
+    "grade": "best",
+    "label": null,
+    "best": {
+     "cp": 283,
+     "mate": null,
+     "pv": [
+      "c1g5",
+      "e8d8",
+      "c4f7",
+      "d8c7",
+      "e1c1",
+      "b8d7",
+      "a2a4",
+      "h7h6",
+      "g5h4",
+      "a8d8"
+     ]
+    },
+    "played": {
+     "cp": 283,
+     "mate": null,
+     "pv": [
+      "c1g5",
+      "e8d8",
+      "c4f7",
+      "d8c7",
+      "e1c1",
+      "b8d7",
+      "a2a4",
+      "h7h6",
+      "g5h4",
+      "a8d8"
+     ]
+    }
+   },
+   {
+    "ply": 17,
+    "color": "b",
+    "san": "b5",
+    "uci": "b7b5",
+    "winBefore": 26.289368976892156,
+    "winAfter": 18.09902538736936,
+    "loss": 8.190343589522797,
+    "grade": "inaccuracy",
+    "label": null,
+    "best": {
+     "cp": -280,
+     "mate": null,
+     "pv": [
+      "e8d8",
+      "e1c1",
+      "d8c7",
+      "c4f7",
+      "b8d7",
+      "a2a4",
+      "e7b4",
+      "b3a2",
+      "a7a5",
+      "c1b1"
+     ]
+    },
+    "played": {
+     "cp": -410,
+     "mate": null,
+     "pv": [
+      "b7b5",
+      "c3b5",
+      "e7b4",
+      "b3b4",
+      "f8b4",
+      "c2c3",
+      "c6b5",
+      "c4b5",
+      "b8d7",
+      "c3b4"
+     ]
+    }
+   },
+   {
+    "ply": 18,
+    "color": "w",
+    "san": "Nxb5",
+    "uci": "c3b5",
+    "winBefore": 84.22873339987781,
+    "winAfter": 84.22873339987781,
+    "loss": 0,
+    "grade": "best",
+    "label": "brilliant",
+    "best": {
+     "cp": 455,
+     "mate": null,
+     "pv": [
+      "c3b5",
+      "e7b4",
+      "b3b4",
+      "f8b4",
+      "c2c3",
+      "c6b5",
+      "c4b5",
+      "e8e7",
+      "c3b4",
+      "a7a6"
+     ]
+    },
+    "played": {
+     "cp": 455,
+     "mate": null,
+     "pv": [
+      "c3b5",
+      "e7b4",
+      "b3b4",
+      "f8b4",
+      "c2c3",
+      "c6b5",
+      "c4b5",
+      "e8e7",
+      "c3b4",
+      "a7a6"
+     ]
+    }
+   },
+   {
+    "ply": 19,
+    "color": "b",
+    "san": "cxb5",
+    "uci": "c6b5",
+    "winBefore": 13.606037580404026,
+    "winAfter": 6.6148481310316285,
+    "loss": 6.991189449372397,
+    "grade": "inaccuracy",
+    "label": null,
+    "best": {
+     "cp": -502,
+     "mate": null,
+     "pv": [
+      "e7b4",
+      "b3b4",
+      "f8b4",
+      "c2c3",
+      "c6b5",
+      "c4b5",
+      "e8e7",
+      "c3b4",
+      "h8c8",
+      "e1g1"
+     ]
+    },
+    "played": {
+     "cp": -719,
+     "mate": null,
+     "pv": [
+      "c6b5",
+      "c4b5",
+      "e8d8",
+      "e1c1",
+      "d8c8",
+      "d1d3",
+      "e7b4",
+      "d3c3",
+      "c8b7",
+      "b3f7"
+     ]
+    }
+   },
+   {
+    "ply": 20,
+    "color": "w",
+    "san": "Bxb5+",
+    "uci": "c4b5",
+    "winBefore": 92.9154522170876,
+    "winAfter": 92.9154522170876,
+    "loss": 0,
+    "grade": "best",
+    "label": null,
+    "best": {
+     "cp": 699,
+     "mate": null,
+     "pv": [
+      "c4b5",
+      "b8d7",
+      "e1c1",
+      "e7c5",
+      "g5f6",
+      "f8d6",
+      "d1d5",
+      "e8g8",
+      "b5d7",
+      "c5c7"
+     ]
+    },
+    "played": {
+     "cp": 699,
+     "mate": null,
+     "pv": [
+      "c4b5",
+      "b8d7",
+      "e1c1",
+      "e7c5",
+      "g5f6",
+      "f8d6",
+      "d1d5",
+      "e8g8",
+      "b5d7",
+      "c5c7"
+     ]
+    }
+   },
+   {
+    "ply": 21,
+    "color": "b",
+    "san": "Nbd7",
+    "uci": "b8d7",
+    "winBefore": 6.260093933963424,
+    "winAfter": 5.374098905684277,
+    "loss": 0.8859950282791473,
+    "grade": "excellent",
+    "label": null,
+    "best": {
+     "cp": -735,
+     "mate": null,
+     "pv": [
+      "e8d8",
+      "e1c1",
+      "d8c7",
+      "d1d3",
+      "e7b4",
+      "b3f7",
+      "c7b6",
+      "d3b3",
+      "b8a6",
+      "g5f6"
+     ]
+    },
+    "played": {
+     "cp": -779,
+     "mate": null,
+     "pv": [
+      "b8d7",
+      "e1c1",
+      "a8b8",
+      "g5f6",
+      "b8b5",
+      "b3b5",
+      "g7f6",
+      "d1d5",
+      "a7a6",
+      "b5a4"
+     ]
+    }
+   },
+   {
+    "ply": 22,
+    "color": "w",
+    "san": "O-O-O",
+    "uci": "e1c1",
+    "winBefore": 93.88946215797786,
+    "winAfter": 93.88946215797786,
+    "loss": 0,
+    "grade": "best",
+    "label": null,
+    "best": {
+     "cp": 742,
+     "mate": null,
+     "pv": [
+      "e1c1",
+      "a8d8",
+      "d1d7",
+      "f6d7",
+      "g5e7",
+      "f8e7",
+      "b5d7",
+      "d8d7",
+      "b3b8",
+      "d7d8"
+     ]
+    },
+    "played": {
+     "cp": 742,
+     "mate": null,
+     "pv": [
+      "e1c1",
+      "a8d8",
+      "d1d7",
+      "f6d7",
+      "g5e7",
+      "f8e7",
+      "b5d7",
+      "d8d7",
+      "b3b8",
+      "d7d8"
+     ]
+    }
+   },
+   {
+    "ply": 23,
+    "color": "b",
+    "san": "Rd8",
+    "uci": "a8d8",
+    "winBefore": 7.060348244255998,
+    "winAfter": 7.060348244255998,
+    "loss": 0,
+    "grade": "best",
+    "label": null,
+    "best": {
+     "cp": -700,
+     "mate": null,
+     "pv": [
+      "a8d8",
+      "d1d7",
+      "f6d7",
+      "g5e7",
+      "f8e7",
+      "b5d7",
+      "d8d7",
+      "b3b8",
+      "d7d8",
+      "b8e5"
+     ]
+    },
+    "played": {
+     "cp": -700,
+     "mate": null,
+     "pv": [
+      "a8d8",
+      "d1d7",
+      "f6d7",
+      "g5e7",
+      "f8e7",
+      "b5d7",
+      "d8d7",
+      "b3b8",
+      "d7d8",
+      "b8e5"
+     ]
+    }
+   },
+   {
+    "ply": 24,
+    "color": "w",
+    "san": "Rxd7",
+    "uci": "d1d7",
+    "winBefore": 94.1583816368384,
+    "winAfter": 94.1583816368384,
+    "loss": 0,
+    "grade": "best",
+    "label": null,
+    "best": {
+     "cp": 755,
+     "mate": null,
+     "pv": [
+      "d1d7",
+      "f6d7",
+      "g5e7",
+      "f8e7",
+      "b5d7",
+      "d8d7",
+      "b3b8",
+      "d7d8",
+      "b8e5",
+      "e8f8"
+     ]
+    },
+    "played": {
+     "cp": 755,
+     "mate": null,
+     "pv": [
+      "d1d7",
+      "f6d7",
+      "g5e7",
+      "f8e7",
+      "b5d7",
+      "d8d7",
+      "b3b8",
+      "d7d8",
+      "b8e5",
+      "e8f8"
+     ]
+    }
+   },
+   {
+    "ply": 25,
+    "color": "b",
+    "san": "Rxd7",
+    "uci": "d8d7",
+    "winBefore": 6.005764149544498,
+    "winAfter": 5.299691532751343,
+    "loss": 0.706072616793155,
+    "grade": "excellent",
+    "label": null,
+    "best": {
+     "cp": -747,
+     "mate": null,
+     "pv": [
+      "f6d7",
+      "g5e7",
+      "f8e7",
+      "b5d7",
+      "e8d7",
+      "b3f7",
+      "h8e8",
+      "h1d1",
+      "d7c7",
+      "d1d5"
+     ]
+    },
+    "played": {
+     "cp": -783,
+     "mate": null,
+     "pv": [
+      "d8d7",
+      "h1d1",
+      "e7d6",
+      "d1d6",
+      "f8d6",
+      "b5d7",
+      "f6d7",
+      "b3d5",
+      "h7h6",
+      "g5e3"
+     ]
+    }
+   },
+   {
+    "ply": 26,
+    "color": "w",
+    "san": "Rd1",
+    "uci": "h1d1",
+    "winBefore": 95.55181551859738,
+    "winAfter": 95.55181551859738,
+    "loss": 0,
+    "grade": "best",
+    "label": null,
+    "best": {
+     "cp": 833,
+     "mate": null,
+     "pv": [
+      "h1d1",
+      "e7d6",
+      "d1d6",
+      "f8d6",
+      "g5f6",
+      "g7f6",
+      "b3h3",
+      "e8g8",
+      "h3d7",
+      "d6b4"
+     ]
+    },
+    "played": {
+     "cp": 833,
+     "mate": null,
+     "pv": [
+      "h1d1",
+      "e7d6",
+      "d1d6",
+      "f8d6",
+      "g5f6",
+      "g7f6",
+      "b3h3",
+      "e8g8",
+      "h3d7",
+      "d6b4"
+     ]
+    }
+   },
+   {
+    "ply": 27,
+    "color": "b",
+    "san": "Qe6",
+    "uci": "e7e6",
+    "winBefore": 4.11631143451502,
+    "winAfter": 2.455256365856777,
+    "loss": 1.6610550686582428,
+    "grade": "excellent",
+    "label": null,
+    "best": {
+     "cp": -855,
+     "mate": null,
+     "pv": [
+      "e7d6",
+      "d1d6",
+      "f8d6",
+      "g5f6",
+      "g7f6",
+      "b3h3",
+      "e8g8",
+      "h3d7",
+      "d6c5",
+      "c2c3"
+     ]
+    },
+    "played": {
+     "cp": -1000,
+     "mate": null,
+     "pv": [
+      "e7e6",
+      "b5d7",
+      "e6d7",
+      "b3b8",
+      "e8e7",
+      "b8e5",
+      "e7d8",
+      "e5b8",
+      "d8e7",
+      "d1d7"
+     ]
+    }
+   },
+   {
+    "ply": 28,
+    "color": "w",
+    "san": "Bxd7+",
+    "uci": "b5d7",
+    "winBefore": 97.54474363414323,
+    "winAfter": 97.54474363414323,
+    "loss": 0,
+    "grade": "best",
+    "label": null,
+    "best": {
+     "cp": 1000,
+     "mate": null,
+     "pv": [
+      "b5d7",
+      "e6d7",
+      "b3b8",
+      "e8e7",
+      "b8e5",
+      "e7d8",
+      "e5b8",
+      "d8e7",
+      "d1d7",
+      "e7d7"
+     ]
+    },
+    "played": {
+     "cp": 1000,
+     "mate": null,
+     "pv": [
+      "b5d7",
+      "e6d7",
+      "b3b8",
+      "e8e7",
+      "b8e5",
+      "e7d8",
+      "e5b8",
+      "d8e7",
+      "d1d7",
+      "e7d7"
+     ]
+    }
+   },
+   {
+    "ply": 29,
+    "color": "b",
+    "san": "Nxd7",
+    "uci": "f6d7",
+    "winBefore": 2.455256365856777,
+    "winAfter": 2.455256365856777,
+    "loss": 0,
+    "grade": "excellent",
+    "label": null,
+    "best": {
+     "cp": -1000,
+     "mate": null,
+     "pv": [
+      "e6d7",
+      "b3b8",
+      "e8e7",
+      "b8e5",
+      "e7d8",
+      "d1d7",
+      "d8d7",
+      "g5f4",
+      "g7g5",
+      "e5c7"
+     ]
+    },
+    "played": {
+     "cp": -1000,
+     "mate": -2,
+     "pv": [
+      "f6d7",
+      "b3b8",
+      "d7b8",
+      "d1d8"
+     ]
+    }
+   },
+   {
+    "ply": 30,
+    "color": "w",
+    "san": "Qb8+",
+    "uci": "b3b8",
+    "winBefore": 97.54474363414323,
+    "winAfter": 97.54474363414323,
+    "loss": 0,
+    "grade": "best",
+    "label": null,
+    "best": {
+     "cp": 1000,
+     "mate": 2,
+     "pv": [
+      "b3b8",
+      "d7b8",
+      "d1d8"
+     ]
+    },
+    "played": {
+     "cp": 1000,
+     "mate": 2,
+     "pv": [
+      "b3b8",
+      "d7b8",
+      "d1d8"
+     ]
+    }
+   },
+   {
+    "ply": 31,
+    "color": "b",
+    "san": "Nxb8",
+    "uci": "d7b8",
+    "winBefore": 2.455256365856777,
+    "winAfter": 2.455256365856777,
+    "loss": 0,
+    "grade": "best",
+    "label": "forced",
+    "best": {
+     "cp": -1000,
+     "mate": -1,
+     "pv": [
+      "d7b8",
+      "d1d8"
+     ]
+    },
+    "played": {
+     "cp": -1000,
+     "mate": -1,
+     "pv": [
+      "d7b8",
+      "d1d8"
+     ]
+    }
+   },
+   {
+    "ply": 32,
+    "color": "w",
+    "san": "Rd8#",
+    "uci": "d1d8",
+    "winBefore": 97.54474363414323,
+    "winAfter": 97.54474363414323,
+    "loss": 0,
+    "grade": "best",
+    "label": null,
+    "best": {
+     "cp": 1000,
+     "mate": 1,
+     "pv": [
+      "d1d8"
+     ]
+    },
+    "played": {
+     "cp": 1000,
+     "mate": 1,
+     "pv": [
+      "d1d8"
+     ]
+    }
+   }
+  ],
+  "whiteWin": [
+   52.57517538936253,
+   52.48335896523929,
+   53.21736834106171,
+   52.85051773118132,
+   55.591684184482865,
+   54.498352059546825,
+   58.92446885683451,
+   59.90111810176295,
+   63.210681661426825,
+   63.80799643424951,
+   63.38176636011208,
+   62.17730635233241,
+   74.62761887954177,
+   73.28028486085162,
+   75.65911803366755,
+   74.20703085283178,
+   73.92412438359773,
+   73.71063102310785,
+   84.22873339987781,
+   86.39396241959598,
+   92.9154522170876,
+   93.73990606603658,
+   93.88946215797786,
+   92.939651755744,
+   94.1583816368384,
+   93.9942358504555,
+   95.55181551859738,
+   95.88368856548497,
+   97.54474363414323,
+   97.54474363414322,
+   97.54474363414323,
+   97.54474363414322,
+   97.54474363414323,
+   97.54474363414323
+  ],
+  "accuracy": {
+   "white": 97.83466525922813,
+   "black": 79.95714168009766
+  },
+  "opening": {
+   "plies": 7,
+   "name": "Philidor Defense",
+   "family": "Philidor Defense"
+  }
+ },
+ "puzzle": {
+  "ply": 35,
+  "best": {
+   "cp": 0,
+   "mate": null,
+   "pv": [
+    "b2a1",
+    "f1e2",
+    "a1b2",
+    "e2d2",
+    "c5b6",
+    "d6b4",
+    "f7f6",
+    "f5d6",
+    "e8d8",
+    "d6f7"
+   ]
+  },
+  "move": {
+   "ply": 35,
+   "color": "b",
+   "san": "Bxg1",
+   "uci": "c5g1",
+   "winBefore": 50,
+   "winAfter": 22.428615873700554,
+   "loss": 27.571384126299446,
+   "grade": "blunder",
+   "label": null,
+   "best": {
+    "cp": 0,
+    "mate": null,
+    "pv": [
+     "b2a1",
+     "f1e2",
+     "a1b2",
+     "d6c5",
+     "b2c2",
+     "e2f1",
+     "c2c5",
+     "d3d4",
+     "c5c6",
+     "f3f4"
+    ]
+   },
+   "played": {
+    "cp": -337,
+    "mate": null,
+    "pv": [
+     "c5g1",
+     "a1e1",
+     "c8b7",
+     "f1g1",
+     "b8a6",
+     "d6g3",
+     "e8d8",
+     "f5d6",
+     "b7d5",
+     "e4d5"
+    ]
+   }
+  }
+ },
+ "patterns": {
+  "games": 60,
+  "overall": {
+   "games": 60,
+   "average": 4.2589321660110935,
+   "cost": 0,
+   "clear": false,
+   "moves": 1927
+  },
+  "phases": [
+   {
+    "phase": "opening",
+    "group": {
+     "games": 60,
+     "average": 3.2225272507739726,
+     "cost": -8.65398104222996,
+     "clear": true,
+     "moves": 501
+    }
+   },
+   {
+    "phase": "middlegame",
+    "group": {
+     "games": 59,
+     "average": 4.994514329429526,
+     "cost": 11.769314614694922,
+     "clear": true,
+     "moves": 960
+    }
+   },
+   {
+    "phase": "endgame",
+    "group": {
+     "games": 31,
+     "average": 3.8578162553932844,
+     "cost": -3.1153335724649835,
+     "clear": false,
+     "moves": 466
+    }
+   }
+  ],
+  "openings": [
+   {
+    "games": 12,
+    "average": 4.030632878299139,
+    "cost": -1.324135868729336,
+    "clear": false,
+    "family": "King's Indian Defense",
+    "side": "b",
+    "results": {
+     "won": 4,
+     "drawn": 3,
+     "lost": 5
+    },
+    "winAtMove12": 41.85169025356027,
+    "gamesAtMove12": 12,
+    "moves": 348
+   },
+   {
+    "games": 12,
+    "average": 4.462669172535242,
+    "cost": 1.3514554766101858,
+    "clear": false,
+    "family": "Caro-Kann Defense",
+    "side": "b",
+    "results": {
+     "won": 5,
+     "drawn": 4,
+     "lost": 3
+    },
+    "winAtMove12": 46.44883788756175,
+    "gamesAtMove12": 12,
+    "moves": 398
+   },
+   {
+    "games": 12,
+    "average": 4.320219047516968,
+    "cost": 0.41266500213955476,
+    "clear": false,
+    "family": "Queen's Gambit",
+    "side": "w",
+    "results": {
+     "won": 2,
+     "drawn": 6,
+     "lost": 4
+    },
+    "winAtMove12": 50.46282866394203,
+    "gamesAtMove12": 12,
+    "moves": 404
+   },
+   {
+    "games": 12,
+    "average": 4.547780287333888,
+    "cost": 2.0797064735241184,
+    "clear": false,
+    "family": "Sicilian Defense",
+    "side": "w",
+    "results": {
+     "won": 1,
+     "drawn": 4,
+     "lost": 7
+    },
+    "winAtMove12": 48.708909962482416,
+    "gamesAtMove12": 12,
+    "moves": 432
+   },
+   {
+    "games": 12,
+    "average": 3.820725021046815,
+    "cost": -2.519691083544602,
+    "clear": false,
+    "family": "Italian Game",
+    "side": "w",
+    "results": {
+     "won": 8,
+     "drawn": 1,
+     "lost": 3
+    },
+    "winAtMove12": 61.69042011586942,
+    "gamesAtMove12": 12,
+    "moves": 345
+   }
+  ],
+  "leaks": [
+   {
+    "kind": "phase",
+    "phase": "middlegame",
+    "group": {
+     "games": 59,
+     "average": 4.994514329429526,
+     "cost": 11.769314614694922,
+     "clear": true,
+     "moves": 960
+    }
+   },
+   {
+    "kind": "opening",
+    "group": {
+     "games": 12,
+     "average": 4.547780287333888,
+     "cost": 2.0797064735241184,
+     "clear": false,
+     "family": "Sicilian Defense",
+     "side": "w",
+     "results": {
+      "won": 1,
+      "drawn": 4,
+      "lost": 7
+     },
+     "winAtMove12": 48.708909962482416,
+     "gamesAtMove12": 12,
+     "moves": 432
+    }
+   },
+   {
+    "kind": "opening",
+    "group": {
+     "games": 12,
+     "average": 4.462669172535242,
+     "cost": 1.3514554766101858,
+     "clear": false,
+     "family": "Caro-Kann Defense",
+     "side": "b",
+     "results": {
+      "won": 5,
+      "drawn": 4,
+      "lost": 3
+     },
+     "winAtMove12": 46.44883788756175,
+     "gamesAtMove12": 12,
+     "moves": 398
+    }
+   }
+  ],
+  "strengths": [
+   {
+    "kind": "phase",
+    "phase": "opening",
+    "group": {
+     "games": 60,
+     "average": 3.2225272507739726,
+     "cost": -8.65398104222996,
+     "clear": true,
+     "moves": 501
+    }
+   },
+   {
+    "kind": "phase",
+    "phase": "endgame",
+    "group": {
+     "games": 31,
+     "average": 3.8578162553932844,
+     "cost": -3.1153335724649835,
+     "clear": false,
+     "moves": 466
+    }
+   }
+  ],
+  "winning": {
+   "games": 30,
+   "lost": 0,
+   "drawn": 10,
+   "slips": 10
+  },
+  "mistakes": [
+   {
+    "group": "allowed",
+    "games": 39,
+    "moves": 78,
+    "types": [
+     {
+      "type": "allowed mate",
+      "games": 2,
+      "moves": 2
+     },
+     {
+      "type": "hung a piece",
+      "games": 29,
+      "moves": 36
+     },
+     {
+      "type": "allowed a tactic",
+      "games": 14,
+      "moves": 16
+     },
+     {
+      "type": "lost a pawn",
+      "games": 17,
+      "moves": 24
+     }
+    ]
+   },
+   {
+    "group": "missed",
+    "games": 35,
+    "moves": 60,
+    "types": [
+     {
+      "type": "missed mate",
+      "games": 1,
+      "moves": 1
+     },
+     {
+      "type": "missed material",
+      "games": 19,
+      "moves": 24
+     },
+     {
+      "type": "missed a pawn",
+      "games": 25,
+      "moves": 35
+     }
+    ]
+   },
+   {
+    "group": "strategy",
+    "games": 46,
+    "moves": 122,
+    "types": [
+     {
+      "type": "strategy",
+      "games": 46,
+      "moves": 122
+     }
+    ]
+   }
+  ]
+ }
+}

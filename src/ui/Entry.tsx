@@ -12,6 +12,8 @@ import { Backup, type NoteProps, Unsaved } from "./MyGames.tsx";
 
 interface AddProps extends NoteProps {
   state: LibraryState;
+  /** A username to look up straight away. */
+  lookup?: string;
   /** Opens one game. Returns what is wrong with it, or null if it opened. */
   open: (pgn: string) => string | null;
   pick: (games: string[], source: string) => void;
@@ -19,7 +21,7 @@ interface AddProps extends NoteProps {
   started: () => void;
 }
 
-export function AddGames({ state, note, setNote, open, pick, started }: AddProps) {
+export function AddGames({ state, note, setNote, lookup, open, pick, started }: AddProps) {
   const [pgn, setPgn] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -45,31 +47,33 @@ export function AddGames({ state, note, setNote, open, pick, started }: AddProps
   };
 
   return (
-    <main className="enter">
+    <main className="enter adding">
       <h1>Add games</h1>
       {state.unsaved && <Unsaved />}
-      <ImportGames usernames={state.usernames} started={started} />
-      <form className="box" onSubmit={submit}>
-        <label htmlFor="pgn">Or paste one game as a PGN</label>
-        <textarea
-          id="pgn"
-          value={pgn}
-          onChange={(event) => { setPgn(event.target.value); setProblem(null); }}
-          placeholder={'[Event "Live Chess"]\n1. e4 e5 2. Nf3 ...'}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-        />
-        {problem && <p className="problem" role="alert">{problem}</p>}
-        <div className="row">
-          <button className="btn">Review game</button>
-          <button type="button" className="btn" onClick={() => file.current!.click()}>Choose a PGN file</button>
-          <input ref={file} type="file" hidden onChange={readFile} aria-label="PGN file" />
-          <small>A file can hold a whole month of games.</small>
-        </div>
-      </form>
-      <Usernames usernames={state.usernames} />
-      {!state.games.length && <Backup empty note={note} setNote={setNote} />}
+      <div className="cols">
+        <ImportGames usernames={state.usernames} lookup={lookup} started={started} />
+        <form className="box paste" onSubmit={submit}>
+          <label htmlFor="pgn">Or paste one game as a PGN</label>
+          <textarea
+            id="pgn"
+            value={pgn}
+            onChange={(event) => { setPgn(event.target.value); setProblem(null); }}
+            placeholder={'[Event "Live Chess"]\n1. e4 e5 2. Nf3 ...'}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+          />
+          {problem && <p className="problem" role="alert">{problem}</p>}
+          <div className="row">
+            <button className="btn">Review game</button>
+            <button type="button" className="btn" onClick={() => file.current!.click()}>Choose a PGN file</button>
+            <input ref={file} type="file" hidden onChange={readFile} aria-label="PGN file" />
+            <small>A file can hold a whole month of games.</small>
+          </div>
+        </form>
+        <Usernames usernames={state.usernames} />
+        {!state.games.length && <Backup empty note={note} setNote={setNote} />}
+      </div>
     </main>
   );
 }
@@ -126,7 +130,7 @@ export function PickGame({ games, source, usernames, open }: PickProps) {
     [games],
   );
   return (
-    <main className="enter">
+    <main className="enter narrow">
       <h1>Pick a game</h1>
       <p>{source} has {games.length} games, newest first.</p>
       {problem && <p className="problem" role="alert">{problem}</p>}
@@ -158,12 +162,12 @@ export function PickSide({ game, usernames, choose }: { game: Game; usernames: s
   const names = { w: game.headers.White || "White", b: game.headers.Black || "Black" };
   const both = usernames.length > 0 && findSide({ White: names.w }, usernames) && findSide({ Black: names.b }, usernames);
   return (
-    <main className="enter">
+    <main className="enter narrow">
       <h1>Which player are you?</h1>
       <p>
         {both ? "Both names are yours."
           : usernames.length ? `Neither name matches ${new Intl.ListFormat("en", { type: "disjunction" }).format(usernames)}.`
-          : "Add your username on the first screen to skip this question."}
+          : "Save your username under Add games to skip this question."}
       </p>
       <div className="sides">
         {(["w", "b"] as const).map((color) => (

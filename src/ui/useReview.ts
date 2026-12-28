@@ -21,13 +21,14 @@ const START: ReviewState = { review: null, stage: "reading", done: 0 };
 
 /**
  * Reviews a game at the Quick setting, then at Full, for as long as it stays open.
- * Whatever has been saved before isn't done again.
+ * Whatever has been saved before isn't done again, and an example comes with its review.
  */
-export function useReview(game: Game, pgn: string, side: Color | null): ReviewState & { retry: () => void } {
-  const [state, setState] = useState(START);
+export function useReview(game: Game, pgn: string, side: Color | null, example?: GameReview): ReviewState & { retry: () => void } {
+  const [state, setState] = useState<ReviewState>(example ? { review: example, stage: "done", done: 0 } : START);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (example) return;
     setState(START);
     const id = gameKey(game);
     const release = library.claim(id);
@@ -82,7 +83,7 @@ export function useReview(game: Game, pgn: string, side: Color | null): ReviewSt
       engine?.close();
       release();
     };
-  }, [game, pgn, side, attempt]);
+  }, [game, pgn, side, example, attempt]);
 
   return { ...state, retry: () => setAttempt((n) => n + 1) };
 }

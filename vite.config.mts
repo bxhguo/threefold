@@ -1,7 +1,7 @@
 import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import react from "@vitejs/plugin-react";
-import type { Plugin } from "vite";
+import { type Plugin, runnerImport } from "vite";
 import { defineConfig } from "vitest/config";
 import { phoneCertificate } from "./scripts/phoneCertificate.mts";
 
@@ -19,14 +19,32 @@ const keepPersonalFilesPrivate: Plugin = {
   },
 };
 
-/** react-chessboard has dnd-kit built into it, so Vite can't see that its licence is needed too. */
+/** Licences Vite can't see are needed: react-chessboard has dnd-kit built into it, and Hallmark's styles were copied in. */
 const LICENCES = "licences.txt";
-const addHiddenLicence: Plugin = {
-  name: "add-hidden-licence",
+const HIDDEN = [
+  ["@dnd-kit, inside react-chessboard (MIT)", "node_modules/@dnd-kit/core/LICENSE"],
+  ["Hallmark, part of the styles (MIT)", "src/hallmark-LICENSE.txt"],
+] as const;
+const addHiddenLicences: Plugin = {
+  name: "add-hidden-licences",
   apply: "build",
   writeBundle({ dir }) {
-    const text = readFileSync(join(import.meta.dirname, "node_modules/@dnd-kit/core/LICENSE"), "utf8");
-    appendFileSync(join(dir!, LICENCES), `\n## @dnd-kit, inside react-chessboard (MIT)\n\n${text}`);
+    for (const [name, file] of HIDDEN) {
+      appendFileSync(join(dir!, LICENCES), `\n## ${name}\n\n${readFileSync(join(import.meta.dirname, file), "utf8")}`);
+    }
+  },
+};
+
+/** Draws the app into the front page. */
+const drawFrontPage: Plugin = {
+  name: "draw-front-page",
+  transformIndexHtml: {
+    order: "pre",
+    async handler(html, { filename }) {
+      if (!filename.endsWith("index.html")) return;
+      const { module } = await runnerImport<typeof import("./src/front/pictures.tsx")>(join(import.meta.dirname, "src/front/pictures.tsx"));
+      return module.fillFrontPage(html, process.env.VITE_SOURCE_URL);
+    },
   },
 };
 
@@ -35,8 +53,8 @@ const folder = `/${process.env.GITHUB_REPOSITORY?.split("/")[1] ?? "threefold"}/
 
 export default defineConfig(({ mode, command, isPreview }) => ({
   base: command === "build" || isPreview ? folder : "/",
-  build: { license: { fileName: LICENCES } },
-  plugins: [react(), keepPersonalFilesPrivate, addHiddenLicence],
+  build: { license: { fileName: LICENCES }, rolldownOptions: { input: ["index.html", "app.html"] } },
+  plugins: [react(), keepPersonalFilesPrivate, addHiddenLicences, drawFrontPage],
   // `npm run phone` runs beside `npm run dev`, so it keeps its own cache.
   cacheDir: mode === "phone" ? "node_modules/.vite-phone" : "node_modules/.vite",
   server: {

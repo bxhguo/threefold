@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { describeMonth } from "../analysis/pgnFile.ts";
 import { monthsWithGames } from "../library/chessCom.ts";
 import { library } from "../library/index.ts";
@@ -6,9 +6,12 @@ import { library } from "../library/index.ts";
 /** Months offered at first. More can be chosen, but reviewing them takes longer. */
 const FIRST_CHOICE = 3;
 
-/** @param started called once the import is under way */
-export function ImportGames({ usernames, started }: { usernames: string[]; started: () => void }) {
-  const [name, setName] = useState(usernames[0] ?? "");
+/**
+ * @param lookup a username to look up straight away
+ * @param started called once the import is under way
+ */
+export function ImportGames({ usernames, lookup, started }: { usernames: string[]; lookup?: string; started: () => void }) {
+  const [name, setName] = useState(lookup ?? usernames[0] ?? "");
   /** Newest first, for the name they were looked up with. */
   const [found, setFound] = useState<{ name: string; months: string[] } | null>(null);
   const [from, setFrom] = useState("");
@@ -42,6 +45,12 @@ export function ImportGames({ usernames, started }: { usernames: string[]; start
       setLooking(false);
     }
   };
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!lookup || asked.current) return;
+    asked.current = true;
+    void look();
+  }, []);
   const [first, last] = from <= to ? [from, to] : [to, from];
   const chosen = found?.months.filter((month) => month >= first && month <= last) ?? [];
   const start = async (name: string) => {

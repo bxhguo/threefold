@@ -92,76 +92,80 @@ function Report({ patterns, name, waiting, show, openGroup }: ReportProps) {
         {waiting > 0 && ` ${count(waiting, "game")} still ${waiting === 1 ? "needs" : "need"} a review.`}
       </p>
 
-      <Findings title="Biggest leaks" none="No part of your game costs you more than the rest." findings={leaks} usual={usual} open={openGroup} />
-      <Findings title="Strengths" none="No part of your game is clearly better than the rest." findings={strengths} usual={usual} open={openGroup} />
+      <div className="report">
+        <Findings title="Biggest leaks" none="No part of your game costs you more than the rest." findings={leaks} usual={usual} open={openGroup} />
+        <Findings title="Strengths" none="No part of your game is clearly better than the rest." findings={strengths} usual={usual} open={openGroup} />
 
-      <Section title="Game phase" note="Win chance lost a move">
-        <Bars usual={usual} rows={phases.map(({ phase, group }) => ({ pattern: { by: "phase", phase }, name: phaseName[phase], group }))} all={overall.moves.length} open={openGroup} />
-      </Section>
-
-      {clocks.some(({ group }) => group.moves.length) && (
-        <Section title="Time on your clock" note="Win chance lost a move">
-          <Bars usual={usual} rows={clocks.map(({ clock, group }) => ({ pattern: { by: "clock", clock }, name: clockName[clock], group }))} all={overall.moves.length} open={openGroup} />
+        <Section title="Game phase" note="Win chance lost a move">
+          <Bars usual={usual} rows={phases.map(({ phase, group }) => ({ pattern: { by: "phase", phase }, name: phaseName[phase], group }))} all={overall.moves.length} open={openGroup} />
         </Section>
-      )}
 
-      <Section title="Openings" note={common.length ? "Win chance lost a move, over the whole game" : undefined}>
-        {common.map((group) => (
-          <button key={openingName(group)} className="line" onClick={() => openGroup({ by: "opening", side: group.side, family: group.family }, group)}>
-            <span>
-              <b>{openingName(group)}</b>
-              <small>
-                {count(group.games, "game")}: {group.results.won} won, {group.results.drawn} drawn, {group.results.lost} lost.
-                {group.winAtMove12 !== null && ` Win chance at move ${P.openingMoves}: ${Math.round(group.winAtMove12)}%${group.gamesAtMove12 < group.games ? ` (${count(group.gamesAtMove12, "game")})` : ""}.`}
-              </small>
-            </span>
-            <b className="value">{points(group.average)}</b>
-          </button>
-        ))}
-        {openings.length > common.length && (
-          <p>
-            {common.length
-              ? `${count(openings.length - common.length, "more opening")} with fewer than ${P.minGames} games.`
-              : `You haven't played any opening ${P.minGames} times yet.${closest ? ` The closest is the ${openingName(closest)}, with ${count(closest.games, "game")}.` : ""}`}
-          </p>
+        {clocks.some(({ group }) => group.moves.length) && (
+          <Section title="Time on your clock" note="Win chance lost a move">
+            <Bars usual={usual} rows={clocks.map(({ clock, group }) => ({ pattern: { by: "clock", clock }, name: clockName[clock], group }))} all={overall.moves.length} open={openGroup} />
+          </Section>
         )}
-        {!openings.length && <p>None of these games start with a named opening.</p>}
-      </Section>
 
-      <Section title="Winning positions">
-        {!enough(winning) ? (
-          <p>You've been winning in {count(winning.games, "game")} so far. This needs {P.minGames}.</p>
-        ) : winning.slips.length ? (
-          <button className="line" onClick={() => show({ title: patternName({ by: "slip" }), pattern: { by: "slip" }, moves: winning.slips, results: true, about: `You had a win chance of ${P.winning}% or more on two of your moves in a row, and didn't win. Each one shows the move that lost the most after that.` })}>
-            <span>
-              <b>You didn't win {winning.slips.length} of the {winning.games} games you were winning.</b>
-              <small>You lost {winning.lost} and drew {winning.drawn}. Winning means {P.winning}% or more on two of your moves in a row.</small>
-            </span>
-            <b className="value">{Math.round((winning.slips.length / winning.games) * 100)}%</b>
-          </button>
-        ) : (
-          <p>You won all {winning.games} games where you were winning.</p>
-        )}
-      </Section>
+        <Section full title="Openings" note={common.length ? "Win chance lost a move, over the whole game" : undefined}>
+          {common.map((group) => (
+            <button key={openingName(group)} className="line opening" onClick={() => openGroup({ by: "opening", side: group.side, family: group.family }, group)}>
+              <span>
+                <b>{openingName(group)}</b>
+                <small>
+                  {count(group.games, "game")}: {group.results.won} won, {group.results.drawn} drawn, {group.results.lost} lost.
+                  {group.winAtMove12 !== null && ` Win chance at move ${P.openingMoves}: ${Math.round(group.winAtMove12)}%${group.gamesAtMove12 < group.games ? ` (${count(group.gamesAtMove12, "game")})` : ""}.`}
+                </small>
+              </span>
+              <span className="wdl" aria-hidden="true">{[group.results.won, group.results.drawn, group.results.lost].map((games, i) => <i key={i} style={{ flexGrow: games }} />)}</span>
+              <b className="value">{points(group.average)}</b>
+            </button>
+          ))}
+          {openings.length > common.length && (
+            <p>
+              {common.length
+                ? `${count(openings.length - common.length, "more opening")} with fewer than ${P.minGames} games.`
+                : `You haven't played any opening ${P.minGames} times yet.${closest ? ` The closest is the ${openingName(closest)}, with ${count(closest.games, "game")}.` : ""}`}
+            </p>
+          )}
+          {!openings.length && <p>None of these games start with a named opening.</p>}
+        </Section>
 
-      <Section title="Kinds of mistake" note="Moves">
-        <Mistakes mistakes={mistakes} open={openMoves} />
-      </Section>
+        <Section full title="Winning positions">
+          {!enough(winning) ? (
+            <p>You've been winning in {count(winning.games, "game")} so far. This needs {P.minGames}.</p>
+          ) : winning.slips.length ? (
+            <button className="line" onClick={() => show({ title: patternName({ by: "slip" }), pattern: { by: "slip" }, moves: winning.slips, results: true, about: `You had a win chance of ${P.winning}% or more on two of your moves in a row, and didn't win. Each one shows the move that lost the most after that.` })}>
+              <span>
+                <b>You didn't win {winning.slips.length} of the {winning.games} games you were winning.</b>
+                <small>You lost {winning.lost} and drew {winning.drawn}. Winning means {P.winning}% or more on two of your moves in a row.</small>
+              </span>
+              <b className="value">{Math.round((winning.slips.length / winning.games) * 100)}%</b>
+            </button>
+          ) : (
+            <p>You won all {winning.games} games where you were winning.</p>
+          )}
+        </Section>
 
-      <details className="box">
-        <summary>How these are worked out</summary>
-        <p>Win chance runs from 0 to 100, and a move loses points when the engine sees something better. Only your own moves count. Book moves, forced moves and positions already won or lost (under {P.minWin}% or over {P.maxWin}%) are left out of the averages.</p>
-        <p>The endgame starts when {P.endgamePieces} or fewer knights, bishops, rooks and queens are left. Before that, the opening lasts up to move {P.openingMoves}.</p>
-        <p>The cost a game is how much more you lose a move than usual, times how many of those moves you play in a game. "Could be chance" means your games vary enough to explain it.</p>
-        <p>Mistakes and blunders use the limits chess.com publishes: 10 and 20 points. It also sorts play into tactics and strategy, but not how, so Threefold looks for a checkmate, a piece or a pawn won or lost in the engine's next {P.lineLength} half-moves. The rest is strategy.</p>
-        <p>Nothing from fewer than {P.minGames} games is shown.</p>
-      </details>
+        <Section full title="Kinds of mistake" note="Moves">
+          <Mistakes mistakes={mistakes} open={openMoves} />
+        </Section>
+
+        <details className="box">
+          <summary>How these are worked out</summary>
+          <p>Win chance runs from 0 to 100, and a move loses points when the engine sees something better. Only your own moves count. Book moves, forced moves and positions already won or lost (under {P.minWin}% or over {P.maxWin}%) are left out of the averages.</p>
+          <p>The endgame starts when {P.endgamePieces} or fewer knights, bishops, rooks and queens are left. Before that, the opening lasts up to move {P.openingMoves}.</p>
+          <p>The cost a game is how much more you lose a move than usual, times how many of those moves you play in a game. "Could be chance" means your games vary enough to explain it.</p>
+          <p>Mistakes and blunders use the limits chess.com publishes: 10 and 20 points. It also sorts play into tactics and strategy, but not how, so Threefold looks for a checkmate, a piece or a pawn won or lost in the engine's next {P.lineLength} half-moves. The rest is strategy.</p>
+          <p>Nothing from fewer than {P.minGames} games is shown.</p>
+        </details>
+      </div>
     </>
   );
 }
 
-const Section = ({ title, note, children }: { title: string; note?: string; children: ReactNode }) => (
-  <section className="list">
+/** @param full across the page, instead of beside another */
+const Section = ({ title, note, full, children }: { title: string; note?: string; full?: boolean; children: ReactNode }) => (
+  <section className={`list${full ? " full" : ""}`}>
     <h2>{title} {note && <small>{note}</small>}</h2>
     {children}
   </section>
@@ -181,7 +185,7 @@ function Findings({ title, none, findings, usual, open }: { title: string; none:
               <b>You lose {leak ? "" : "only "}{points(average)} a move {where(finding)}, against your usual {points(usual)}.</b>
               <small>
                 {leak ? "Costs" : "Saves"} you {points(Math.abs(cost))} points a game. {count(games, "game")}, {count(moves.length, "move")}.
-                {!clear && <em> Could be chance.</em>}
+                {!clear && <>{" "}<em>Could be chance.</em></>}
               </small>
             </span>
             <b className="value">{leak ? "−" : "+"}{points(Math.abs(cost))}</b>

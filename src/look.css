@@ -1,0 +1,42 @@
+/* Hallmark · shared: Hum's paper, the card-stock controls and the chess drawings, used by the front page and the app · v2.0.0 */
+@import "./tokens.css";
+:root {
+  /* Paper grain and fibre, drawn by the browser */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .15 0 0 0 0 .12 0 0 0 .55 -.24'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)' opacity='.3'/%3E%3C/svg%3E");
+  --fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='turbulence' baseFrequency='.012 .19' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .33 0 0 0 0 .2 0 0 0 .5 -.12'/%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23f)' opacity='.16'/%3E%3C/svg%3E");
+  --stock: var(--grain), var(--fibre);
+
+}
+
+/* Card stock you can press. The solid edge below is what gives way. */
+.btn { --edge: 5px; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); min-height: 54px; padding: 0 var(--space-lg); border: 0; border-radius: var(--radius-stock); background: var(--stock), var(--color-card); color: var(--color-ink); font: 600 var(--text-md)/1 var(--font-body); white-space: nowrap; text-decoration: none; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; box-shadow: inset 0 0 0 1px var(--color-rule), 0 var(--edge) 0 0 var(--color-edge); transition: translate var(--dur-micro) var(--ease-snap), box-shadow var(--dur-micro) var(--ease-snap); }
+.btn--primary, .btn.main { background: var(--stock), var(--color-accent); color: var(--color-accent-ink); box-shadow: 0 var(--edge) 0 0 var(--color-accent-deep); }
+@media (hover: hover) and (pointer: fine) { .btn:hover { --edge: 7px; translate: 0 -2px } }
+.btn:active { --edge: 1px; translate: 0 4px }
+.btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px }
+.btn:disabled { opacity: .55; cursor: not-allowed; translate: none }
+
+/* The pieces, cut from ivory and ink */
+.pc { width: 100%; height: 100%; display: block }
+.wp .b { fill: var(--ivory); stroke: var(--peg); stroke-width: 4; stroke-linejoin: round }
+.wp .d { fill: none; stroke: var(--peg); stroke-width: 3.5; stroke-linecap: round }
+.wp .e { fill: var(--peg) }
+.bp .b { fill: var(--peg); stroke: var(--peg); stroke-width: 4; stroke-linejoin: round }
+.bp .d { fill: none; stroke: var(--peg-line); stroke-width: 3; stroke-linecap: round }
+.bp .e { fill: var(--peg-line) }
+.still { display: block; width: 100%; border-radius: var(--radius-input) }
+.stack { stroke: var(--color-ink) } .stack .s1 { fill: var(--color-accent) } .stack .s2 { fill: var(--color-card) } .stack .s3 { fill: var(--sq-dark) }
+
+/* The move marks: the shape says good, neutral or bad, so colour is never the only sign */
+.gm { width: 1.25em; height: 1.25em; display: block; flex: none }
+.glyph { --sign: var(--color-card); fill: var(--c) }
+.glyph .t { fill: var(--sign); font: 600 12px/1 var(--font-body); text-anchor: middle; letter-spacing: -.5px }
+.glyph .s { fill: none; stroke: var(--sign); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round }
+.glyph .f { fill: var(--sign) }
+.glyph .hollow { fill: none; stroke: var(--c); stroke-width: 2.8 }
+.m-good .f { fill: var(--c) }
+.halo { fill: var(--color-card) }
+.m-brilliant { --c: var(--mark-brilliant) } .m-great { --c: var(--mark-great) }
+.m-best { --c: var(--mark-best) } .m-excellent { --c: var(--mark-excellent) } .m-good { --c: var(--mark-good) }
+.m-book { --c: var(--mark-book) } .m-forced { --c: var(--mark-forced) }
+.m-inaccuracy { --c: var(--mark-inaccuracy); --sign: var(--color-ink) } .m-mistake { --c: var(--mark-mistake); --sign: var(--color-ink) } .m-blunder { --c: var(--mark-blunder) } .m-miss { --c: var(--mark-miss) }

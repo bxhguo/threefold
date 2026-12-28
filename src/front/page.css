@@ -1,0 +1,132 @@
+/* Hallmark · shape: Split Studio · genre: playful · theme: Hum (deal 1/3, seed threefold-free-browser-only-chess-8515·df816b82·2026-12-28·r0) · job: try · draw: 2941b8
+ * hero: a game drawn as the edge between black and white (brought over from the Huashu version by request) · nav: a retracting ink bar · footer: index columns · imagery: the product · signature: a real game you drag through
+ * axes: light/rounded-sans/chromatic-yellow · posture: full-palette · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V4 · weakest: R, the pear field and the ink sheet break up five text-and-proof rows */
+/* Hallmark · waive 80 · class "still", aria-label names each position · these are diagrams of real chess positions drawn by the product itself, and the chessboard is the product */
+@import "../base.css";
+@import "../look.css";
+:root { --nav: 76px }
+.pills label, .nav a, summary { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation }
+html { scroll-behavior: smooth; scroll-padding-top: 88px }
+body { background: var(--stock), var(--color-paper); font-weight: 500; font-size: 1.0625rem; -webkit-tap-highlight-color: transparent }
+a { color: var(--color-accent-2) }
+.lead { font-weight: 500; color: var(--color-ink-2) }
+
+.nav { position: sticky; top: 0; z-index: var(--z-sticky-nav); background: var(--color-ink); color: var(--color-paper); transition: transform var(--dur-short) var(--ease-snap) }
+.nav.is-away:not(:focus-within) { transform: translateY(-101%) }
+.nav__bar { display: flex; align-items: center; gap: var(--space-lg); height: var(--nav) }
+.nav__logo { display: flex; align-items: center; gap: var(--space-xs); min-height: 44px; color: inherit; font: 600 1.5rem/1 var(--font-display); letter-spacing: -.03em; text-decoration: none }
+.nav__logo svg { width: 32px; height: 32px } .nav .stack { stroke: var(--color-paper) } .nav .stack .s2 { fill: var(--color-ink-2) }
+.nav :focus-visible, .hero__words :focus-visible { outline-color: var(--color-accent) }
+.nav nav { display: flex; gap: var(--space-2xs); margin-left: auto }
+.nav nav a { display: flex; align-items: center; min-height: 44px; padding: 0 var(--space-md); border-radius: var(--radius-pill); color: inherit; text-decoration: none }
+.nav .btn { min-height: 46px }
+.skip { position: absolute; left: var(--gutter); top: 14px; translate: 0 -120px; z-index: 1; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-stock); background: var(--color-card); color: var(--color-ink) } .skip:focus { translate: 0 0 }
+
+.split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: center }
+.words { display: grid; gap: var(--space-lg); justify-items: start }
+main > .container { margin-block: var(--section-gap) }
+.sheet, .panel { background: var(--stock), var(--color-card); border-radius: var(--radius-card); box-shadow: var(--shadow-card), inset 0 0 0 1px var(--color-rule) }
+
+/* The first screen: the graph is the page. Its dark side is drawn over the paper. */
+.hero { --side: max(var(--gutter), (100% - var(--container)) / 2 + var(--gutter)); --foot: clamp(24px, 5vh, 56px); --b: min(59vh, 40vw, 600px); --sky: clamp(100px, 13vh, 130px); --play: 200ms; position: relative; height: calc(100svh - var(--nav)); min-height: 560px; max-height: 1000px; background: linear-gradient(var(--color-ink), var(--color-ink)) top / 100% calc(var(--sky) + 4px) no-repeat }
+.horizon { position: absolute; inset: var(--sky) 0 0; cursor: ew-resize; touch-action: pan-y; -webkit-user-select: none; user-select: none }
+.horizon > svg { position: absolute; inset: 0; width: 100%; height: 100% } .horizon > svg path { fill: var(--color-ink) }
+.event { position: absolute; translate: -50% -50%; padding: 3px; border-radius: 50%; background: var(--color-card); font-size: 1.125rem; pointer-events: none }
+.cursor, .cursor__y { position: absolute; inset: 0; pointer-events: none; transition: transform var(--play) linear }
+.knob { position: absolute; left: -24px; top: -24px; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 0 3px var(--color-ink); pointer-events: auto; cursor: ew-resize } .knob svg { width: 24px }
+.knob path, .steps path { fill: none; stroke: var(--color-ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round }
+.hero:has(#ply:focus-visible) .knob { outline: 3px solid var(--color-focus); outline-offset: 5px }
+.hero.playing { --play: 280ms }
+.dragging :is(.cursor, .cursor__y) { transition-duration: 80ms; transition-timing-function: var(--ease-out) } .dragging .man { transition-duration: 140ms, 80ms }
+.still-keys :is(.cursor, .cursor__y, .man) { transition: none !important }
+.hero__words { position: absolute; z-index: 1; top: clamp(12px, 3vh, 34px); left: var(--side); width: min(29vw, 420px); color: var(--color-paper) }
+.hero h1 { max-width: none; font-size: clamp(2.75rem, min(4.6vw, 9vh), 4.125rem); white-space: nowrap } .hero__words > p { width: max-content; max-width: 57vw; margin-top: 14px; color: var(--color-paper-3) } .hero .find { margin-top: clamp(12px, 2.6vh, 24px) } .hero .find__error { color: var(--wrong) }
+.hero__says { position: absolute; left: var(--side); bottom: var(--foot); width: min(33vw, 470px); display: grid; align-items: end; pointer-events: none }
+.hero__says > div { grid-area: 1 / 1; visibility: hidden } .hero__says > .on { visibility: visible } .hero .says h2 span { font-weight: 500 }
+.hero__board { position: absolute; right: var(--side); bottom: var(--foot); width: var(--b); border-radius: var(--radius-stock); box-shadow: var(--shadow-card) }
+.steps { position: absolute; right: calc(var(--side) + var(--b) + var(--space-md)); bottom: var(--foot); display: grid; gap: var(--space-sm) } .steps .btn { width: 54px; padding: 0 } .steps svg { width: 24px }
+.still g[data-ply] { opacity: 0 } .still g.on { opacity: 1 }
+.man { transition: transform var(--play) var(--ease-in-out), opacity 120ms ease } .man.gone { opacity: 0 }
+.find { width: min(100%, 520px) }
+.find label { display: block; margin-bottom: var(--space-xs) }
+.find__row { display: flex; gap: var(--space-sm) }
+.find input { flex: 1; min-width: 0; height: 54px; padding: 0 var(--space-md); border: 1px solid var(--color-muted); border-radius: var(--radius-input); background: var(--color-card); color: var(--color-ink); font-size: 1.0625rem }
+.find input[aria-invalid] { border-color: var(--color-error) }
+.find__error { min-height: 1.6em; margin-top: var(--space-xs); color: var(--color-error); font-size: var(--text-sm) }
+
+.still { border-radius: var(--radius-stock) }
+
+/* One move, judged */
+.split--wide { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr) }
+.shot { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: var(--space-lg); padding: var(--space-lg) }
+.shot__side { display: grid; gap: var(--space-md); align-content: space-between }
+.says :is(h2, h3) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-xs); font-size: var(--text-xl) } .says .gm { width: 30px; height: 30px }
+.says p { margin-top: var(--space-xs) } .says dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-xs) var(--space-md); margin: var(--space-sm) 0 0 } .says dt { color: var(--color-muted) } .says dd { margin: 0; text-wrap: pretty }
+.line { position: relative; height: 84px; border-radius: var(--radius-input); background: var(--color-ink-2); overflow: hidden }
+.line > svg { width: 100%; height: 100% } .line path { fill: var(--color-paper-3) }
+.line i { position: absolute; inset-block: 0; width: 3px; margin-left: -1.5px; background: var(--color-accent-3) } .line span { position: absolute; transform: translate(-50%, -50%); padding: var(--space-3xs); border-radius: 50%; background: var(--color-card); font-size: .8125rem }
+.tally { width: 100%; border-collapse: collapse; font-size: 1rem; font-variant-numeric: tabular-nums }
+.tally th { font-weight: 500; text-align: left; padding: var(--space-2xs) 0 } .tally tbody tr { border-top: 1px solid var(--color-rule) } .tally tbody th { display: flex; align-items: center; gap: var(--space-xs) } .tally :is(td, thead th + th) { text-align: right; width: 4.2em } .tally td { font-weight: 600 } .tally thead { color: var(--color-muted); font-size: var(--text-sm) }
+
+/* Torn sheets across the page */
+.band { position: relative; isolation: isolate; padding-block: calc(var(--section-gap-s) + var(--space-md)) }
+.band::before, .band::after { content: ""; position: absolute; inset: 0; z-index: -1; clip-path: var(--tear); background: var(--band) } .band::before { inset: -3px 0; background: var(--color-fringe) }
+.band--ink { --band: var(--stock), var(--color-ink); color: var(--color-paper) } .band--ink .lead { color: var(--color-paper-3) } .band--ink .quiet { color: var(--color-paper-3); font-size: 1rem }
+.band--pear { --band: var(--stock), var(--color-accent) }
+.pills { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: 0; padding: 0; border: 0 } .pills label { position: relative } .pills input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer } .pills :focus-visible + span { outline: 2px solid var(--color-accent); outline-offset: 3px }
+.pills span { display: grid; place-items: center; min-height: 46px; padding: 0 20px; border-radius: var(--radius-pill); background: var(--color-ink-2); box-shadow: inset 0 0 0 1px var(--color-muted) }
+.pills :checked + span { background: var(--color-card); color: var(--color-ink); box-shadow: none }
+.panels { display: grid; color: var(--color-ink) }
+.panel { grid-area: 1 / 1; visibility: hidden; padding: var(--space-xl) }
+.band:has([value="leaks"]:checked) [data-for="leaks"], .band:has([value="phases"]:checked) [data-for="phases"], .band:has([value="openings"]:checked) [data-for="openings"] { visibility: visible }
+.panel h3 { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-sm); font-size: var(--text-xl) } .panel small { font-size: var(--text-sm); font-weight: 500; letter-spacing: 0; color: var(--color-muted) }
+.rows { list-style: none; margin: var(--space-md) 0 0; padding: 0 } .rows li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-lg); padding: var(--space-md) 0; border-top: 1px solid var(--color-rule) } .rows small { display: block; margin-top: var(--space-3xs) }
+.rows b { font: 600 1.875rem/1 var(--font-display); letter-spacing: -.03em; font-variant-numeric: tabular-nums }
+.rows--bars li { display: grid; grid-template-columns: 7.5em 1fr 2.4em; padding-block: var(--space-lg) } .rows--bars i { position: relative; height: 30px } .rows--bars u { display: block; height: 100%; border-radius: 8px; background: var(--sq-dark) } .rows--bars s { position: absolute; inset-block: -10px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--color-ink) }
+
+/* Before and after */
+.practice { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-xl) var(--gap-columns); align-items: end }
+.practice h2 { grid-column: 1 / 8 } .practice__c { grid-column: 8 / 13; display: grid; gap: var(--space-md) }
+.practice figure { margin: 0; padding: var(--space-lg); display: grid; gap: var(--space-md); grid-row: 2; align-self: start } .practice__a { grid-column: 1 / 7 } .practice__b { grid-column: 7 / 13 }
+.practice figure .still { max-width: 460px; justify-self: center } .practice figure p { min-height: 4.5em; font-size: 1.125rem }
+.days { display: flex; gap: var(--space-xs); margin: 0; padding: 0; list-style: none } .days li { flex: 1; display: grid; place-items: center; min-height: 54px; border-radius: var(--radius-stock); background: var(--stock), color-mix(in oklab, var(--color-mint) 45%, var(--color-card)); font-weight: 600 } .days li:last-child { background: var(--stock), var(--color-mint) }
+
+.needs { list-style: none; margin: 0; padding: 0 } .needs li { padding: var(--space-lg) 0; border-top: 2px solid var(--color-ink) } .needs li:last-child { border-bottom: 2px solid var(--color-ink) } .needs h3 { font-size: 2.125rem; line-height: 1.1 } .needs p { margin-top: var(--space-xs) }
+#import .split { align-items: end } #import h2 { font-size: var(--text-display); max-width: 9ch }
+
+.faq details { border-top: 1px solid var(--color-edge) } .faq details:last-child { border-bottom: 1px solid var(--color-edge) }
+.faq summary { display: flex; justify-content: space-between; align-items: center; gap: var(--space-md); min-height: 72px; cursor: pointer; font: 600 var(--text-title)/1.25 var(--font-display); letter-spacing: -.02em; list-style: none } .faq summary::-webkit-details-marker { display: none }
+.faq summary::after { content: "+"; font-size: 1.75rem; font-weight: 500; transition: rotate var(--dur-short) var(--ease-snap) } .faq [open] summary::after { rotate: 45deg } .faq p { padding: 0 56px var(--space-lg) 0; font-size: 1.125rem }
+#questions { align-items: start }
+.close__board { justify-self: end; width: min(100%, 560px); filter: var(--shadow-paper) } .close__board .still { rotate: -1.5deg }
+
+.band--foot { --band: var(--stock), var(--color-paper-3); padding-block: 88px 56px; margin-bottom: -20px }
+.foot { display: grid; grid-template-columns: 2fr 1fr 1.3fr 3fr; gap: var(--space-xl); align-items: start } .foot nav { display: grid; justify-items: start; white-space: nowrap } .foot h3 { font-size: 1rem; letter-spacing: 0; margin-bottom: var(--space-2xs) } .foot a { color: var(--color-ink) } .foot nav a { display: flex; align-items: center; min-height: 36px } .legal { font-size: var(--text-sm); max-width: 52ch }
+
+@media (hover: hover) and (pointer: fine) {
+  .nav nav a:hover { background: var(--color-ink-2) } .pills label:hover :not(:checked) + span { background: var(--color-muted) }
+  .find input:hover { border-color: var(--color-ink) } a:not(.btn, .nav a):hover { text-decoration-thickness: 2px }
+}
+@media (max-width: 1159px) {
+  /* Words on the dark, then the graph's edge, then the board on the paper */
+  .hero { --b: min(100% - 2 * var(--gutter), 620px); height: auto; max-height: none; min-height: 0; padding-bottom: var(--space-xl); background: none; display: grid; grid-template-columns: minmax(0, 1fr) auto }
+  .hero > * { grid-column: 1 / -1 } .hero__words, .hero__says, .hero__board, .steps { position: static; width: auto } .hero__words > p { width: auto; max-width: none }
+  .hero__words { padding: 20px var(--gutter) 0; background: var(--color-ink) } .hero h1 { max-width: 9em; font-size: clamp(2.5rem, 8.4vw, 5rem); white-space: normal }
+  .horizon { position: relative; inset: auto; height: 128px; margin-top: -1px } .event:has(.m-inaccuracy) { display: none }
+  .hero__board { order: 1; justify-self: center; width: var(--b); margin-top: var(--space-md) }
+  .hero__says { order: 2; grid-column: 1; align-items: start; padding: var(--space-lg) 0 0 var(--gutter) } .steps { order: 2; grid-column: 2; align-self: start; padding: var(--space-lg) var(--gutter) 0 var(--space-md) }
+}
+@media (max-width: 60rem) {
+  .nav nav { display: none } .nav .btn { margin-left: auto; padding-inline: var(--space-md) } .nav__bar { --nav: 64px; gap: var(--space-sm) }
+  .split, .split--wide { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl) }
+  .practice { grid-template-columns: minmax(0, 1fr) } .practice :is(h2, figure, .practice__c) { grid-column: 1; grid-row: auto } .practice__c { order: 9 }
+  .foot { grid-template-columns: 1fr 1fr } .foot > p { grid-column: 1 / -1 } .foot nav a { min-height: 44px } .close__board { justify-self: center }
+}
+@media (max-width: 40rem) {
+  .hero .find__error { min-height: 0; padding-bottom: var(--space-xs) } .horizon { height: 112px } .event { padding: 2px; font-size: .9375rem } .event:has(.m-great) { display: none }
+  .find__row { flex-direction: column } .find .btn { width: 100% } .find input { flex: none }
+  .shot { grid-template-columns: minmax(0, 1fr); padding: var(--space-md) } .practice figure { padding: var(--space-md) } .practice figure p { min-height: 0 } .panel { padding: 20px var(--space-md) } .rows li { gap: var(--space-md) } .rows--bars li { grid-template-columns: 6.6em 1fr 2em }
+  .band { padding-block: 88px } .faq p { padding-right: 0 }
+}
+@media (max-width: 340px) { .foot nav { white-space: normal } }

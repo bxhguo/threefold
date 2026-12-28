@@ -34,15 +34,15 @@ export function Graph({ game, review, ply, go, errors }: Shared & { errors: numb
   return (
     <div className="graph" onClick={jump} title="Click to jump to a move">
       <svg className="area" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
-        <path fill="#fff" d={`M0 100L${points.join("L")}L1000 100z`} />
-        <path d="M0 50H1000" stroke="#8088b5" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
+        <path className="white" d={`M0 100L${points.join("L")}L1000 100z`} />
+        <path d="M0 50H1000" className="even" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
       </svg>
-      <span className="cap b">Black winning</span>
-      <span className="cap w">White winning</span>
+      <span className="cap b">Black<span> winning</span></span>
+      <span className="cap w">White<span> winning</span></span>
       <i className="cur" style={{ left: `${(ply / total) * 100}%` }} />
       {review &&
         errors.map((p) => (
-          <span key={p} className="dot" style={{ left: `${(p / total) * 100}%`, top: `${Math.min(88, Math.max(12, 100 - review.whiteWin[p]!))}%` }}>
+          <span key={p} className="dot" style={{ left: `min(${(p / total) * 100}%, 100% - 10px)`, top: `${Math.min(88, Math.max(12, 100 - review.whiteWin[p]!))}%` }}>
             <Mark id={markOf(review.moves[p - 1]!)} />
           </span>
         ))}
@@ -55,7 +55,7 @@ export function LineText({ sans, ply, first, strong }: { sans: string[]; ply: nu
     const number = moveNumber(ply + i, first);
     return (
       <span key={i}>
-        {(i === 0 || !number.endsWith("...")) && `${number} `}
+        {number.endsWith("...") ? i === 0 && number : `${number} `}
         {i === 0 && strong ? <b>{san}</b> : san}{" "}
       </span>
     );
@@ -81,7 +81,7 @@ export function MoveCard({ game, review, side, ply, state, retry, errors }: Shar
       <div className="card">
         {state.stage !== "reading" && (
           <>
-            <h2>{move ? `${moveNumber(ply - 1, game.first)} ${move.san}` : "Reading the game"}</h2>
+            <h2>{move ? `${moveNumber(ply - 1, game.first)} ${move.san}`.replace("... ", "...") : "Reading the game"}</h2>
             <div className="working">
               {downloading ?? `Taking a quick look, move ${state.done} of ${game.moves.length}.`}
               <progress max={game.moves.length} value={state.done} />

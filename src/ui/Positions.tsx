@@ -5,7 +5,7 @@ import type { MyGame } from "../library/library.ts";
 import type { MoveFact } from "../patterns/facts.ts";
 import type { Pattern } from "../practice/queue.ts";
 import { Mark } from "./art.tsx";
-import { StillBoard } from "./Board.tsx";
+import { StillBoard } from "./StillBoard.tsx";
 import { LineText } from "./Panel.tsx";
 import { count, mistakeName } from "./words.ts";
 
@@ -81,8 +81,8 @@ const Row = memo(
           {mistake && <span className="type">{mistakeName[mistake]}</span>}
           {!isBest && (
             <span className="lines">
-              <span>Better: <LineText sans={sanLine(before, best.pv, BEST_LENGTH)} ply={ply} first="w" strong /></span>
-              <span>Yours: <LineText sans={sanLine(before, played.pv, BEST_LENGTH + 1)} ply={ply} first="w" strong /></span>
+              <span>Better <i><LineText sans={sanLine(before, best.pv, BEST_LENGTH)} ply={ply} first="w" strong /></i></span>
+              <span>Yours <i><LineText sans={sanLine(before, played.pv, BEST_LENGTH + 1)} ply={ply} first="w" strong /></i></span>
             </span>
           )}
           <small>{[`Against ${them}`, describeDate(headers), results && describeResult(headers)].filter(Boolean).join(", ")}</small>
