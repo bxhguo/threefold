@@ -5,6 +5,7 @@ import { describeClock, describeDate, describeMonth, describeOpening, type Kind,
 import { library } from "../library/index.ts";
 import { type ImportState, type LibraryState, type MyGame, monthsLeft, needsPuzzles, needsReview } from "../library/library.ts";
 import { hasResult, type SavedGame } from "../library/saved.ts";
+import { useSlowDownload } from "./useSlowDownload.ts";
 import { count } from "./words.ts";
 
 interface Props extends NoteProps {
@@ -124,6 +125,7 @@ function timeLeft(seconds: number): string {
 
 function Reviewing({ state }: { state: LibraryState }) {
   const { games, active, speed, paused, elsewhere, problem } = state;
+  const downloading = useSlowDownload();
   const waiting = games.filter(({ saved }) => needsReview(saved));
   const failed = games.filter(({ saved }) => saved.problem).length;
   const total = games.length;
@@ -150,6 +152,7 @@ function Reviewing({ state }: { state: LibraryState }) {
           {problem ? <><b>Reviewing has stopped.</b> {problem}</>
             : paused ? <><b>Paused.</b> {so}</>
             : elsewhere ? <><b>Another Threefold tab is reviewing your games.</b> {so}</>
+            : downloading ? <>{downloading} {so}</>
             : <><b>Reviewing your games.</b> {so} {speed && timeLeft(left / speed)}</>}
           {failures}
         </p>

@@ -8,6 +8,7 @@ import { turnedGame } from "../analysis/labels.ts";
 import { explain, sanLine } from "../analysis/reasons.ts";
 import { Mark, markIds, markName } from "./art.tsx";
 import type { ReviewState } from "./useReview.ts";
+import { useSlowDownload } from "./useSlowDownload.ts";
 import { markOf, moveNumber, verdict } from "./words.ts";
 
 /** Half-moves shown from each engine line. */
@@ -64,6 +65,7 @@ export function LineText({ sans, ply, first, strong }: { sans: string[]; ply: nu
 export function MoveCard({ game, review, side, ply, state, retry, errors }: Shared & { state: ReviewState; retry: () => void; errors: number[] }) {
   const move = game.moves[ply - 1];
   const judged = review?.moves[ply - 1];
+  const downloading = useSlowDownload();
 
   if (state.stage === "failed" && !review) {
     return (
@@ -81,7 +83,7 @@ export function MoveCard({ game, review, side, ply, state, retry, errors }: Shar
           <>
             <h2>{move ? `${moveNumber(ply - 1, game.first)} ${move.san}` : "Reading the game"}</h2>
             <div className="working">
-              Taking a quick look, move {state.done} of {game.moves.length}.
+              {downloading ?? `Taking a quick look, move ${state.done} of ${game.moves.length}.`}
               <progress max={game.moves.length} value={state.done} />
             </div>
           </>
@@ -203,6 +205,7 @@ export function MoveList({ game, review, side, ply, go }: Shared) {
 }
 
 export function Summary({ game, review, side, state, retry }: Omit<Shared, "ply" | "go"> & { state: ReviewState; retry: () => void }) {
+  const downloading = useSlowDownload();
   const total = game.moves.length;
   const players: Color[] = side === "b" ? ["b", "w"] : ["w", "b"];
   const estimate = state.stage !== "done";
@@ -228,7 +231,7 @@ export function Summary({ game, review, side, state, retry }: Omit<Shared, "ply"
       <div className="state">
         {review && state.stage === "full" && (
           <>
-            Estimate from a quick look. Checking deeper, move {state.done} of {total}.
+            Estimate from a quick look. {downloading ?? `Checking deeper, move ${state.done} of ${total}.`}
             <progress max={total} value={state.done} />
           </>
         )}

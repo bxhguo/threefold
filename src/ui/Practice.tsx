@@ -20,6 +20,7 @@ import { Board } from "./Board.tsx";
 import { byKind, KindTabs } from "./MyGames.tsx";
 import { LineText } from "./Panel.tsx";
 import { useFacts } from "./usePatterns.ts";
+import { useSlowDownload } from "./useSlowDownload.ts";
 import { colour, count, moveNumber, patternName } from "./words.ts";
 
 type Attempt =
@@ -275,6 +276,7 @@ function Solver({ puzzle, game: { saved, headers }, attempt, setAttempt, check, 
   // It was read from the same PGN before, so this can't fail.
   const game = useMemo(() => (loadGame(saved.pgn) as { game: Game }).game, [saved.pgn]);
   const { stage } = attempt;
+  const downloading = useSlowDownload();
 
   const solve = (move: string) => {
     answered(true);
@@ -329,7 +331,7 @@ function Solver({ puzzle, game: { saved, headers }, attempt, setAttempt, check, 
           {(stage === "solve" || stage === "checking") && (
             <>
               <h2><i className={`side ${side}`} /> {colour[side]} to move</h2>
-              <p>{move ? `Checking ${named(move)}.` : "Find the best move."}</p>
+              <p>{move ? `Checking ${named(move)}. ${downloading ?? ""}` : "Find the best move."}</p>
               {progress && !move && <small>{progress.solved ? `You've solved this one ${TIMES[progress.solved]}.` : "You got this one wrong last time."}</small>}
               <div className="row"><button className="btn" disabled={!!move} onClick={() => { answered(false); setAttempt({ stage: "shown" }); }}>Show the answer</button></div>
             </>
