@@ -13,7 +13,7 @@ export class MemoryStore implements Store {
   async game(id: string) {
     return this.saved.get(id);
   }
-  async addGames(games: SavedGame[], settings?: (added: SavedGame[]) => Partial<Settings>) {
+  async addGames(games: SavedGame[], settings?: (added: SavedGame[], now: Settings) => Partial<Settings>) {
     const added: SavedGame[] = [];
     for (const game of games) {
       const known = this.saved.get(game.id);
@@ -21,7 +21,7 @@ export class MemoryStore implements Store {
       if (next) this.saved.set(game.id, next);
       if (!known) added.push(game);
     }
-    if (settings) this.current = { ...this.current, ...settings(added) };
+    if (settings) await this.saveSettings((now) => settings(added, now));
     return added;
   }
   async change(id: string, to: (game: SavedGame) => SavedGame) {
@@ -40,8 +40,8 @@ export class MemoryStore implements Store {
   async settings() {
     return this.current;
   }
-  async saveSettings(change: Partial<Settings>) {
-    this.current = { ...this.current, ...change };
+  async saveSettings(change: (now: Settings) => Partial<Settings>) {
+    this.current = { ...this.current, ...change(this.current) };
   }
 
   private put(game: SavedGame) {

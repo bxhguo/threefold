@@ -67,9 +67,14 @@ export class Engine {
 
   static async start(transport: Transport): Promise<Engine> {
     const engine = new Engine(transport);
-    await engine.run(["uci"], (line) => line === "uciok");
-    await engine.run([`setoption name Hash value ${ENGINE.hashMb}`, "isready"], (line) => line === "readyok");
-    return engine;
+    try {
+      await engine.run(["uci"], (line) => line === "uciok");
+      await engine.run([`setoption name Hash value ${ENGINE.hashMb}`, "isready"], (line) => line === "readyok");
+      return engine;
+    } catch (error) {
+      engine.close();
+      throw error;
+    }
   }
 
   /** Clears what the engine remembers. Call between games, never between moves. */

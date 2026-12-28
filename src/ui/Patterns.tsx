@@ -39,7 +39,7 @@ interface Props {
 
 export function Patterns({ state, kind, setKind, show }: Props) {
   const { kinds, shown } = byKind(state.games, kind);
-  const { patterns, done, total } = usePatterns(shown?.games ?? [], shown?.id ?? "");
+  const { patterns, done, total, unreadable } = usePatterns(shown?.games ?? [], shown?.id ?? "");
   if (!shown) return <main className="enter patterns" />;
   const name = kindName[shown.id].toLowerCase();
   const waiting = shown.games.filter(({ saved }) => needsReview(saved)).length;
@@ -50,6 +50,7 @@ export function Patterns({ state, kind, setKind, show }: Props) {
     <main className="enter patterns">
       <h1>Patterns</h1>
       <div className="choose"><KindTabs kinds={kinds} shown={shown.id} setKind={setKind} /></div>
+      {unreadable > 0 && <p className="problem">{count(unreadable, "game")} couldn't be read, so {unreadable === 1 ? "it isn't" : "they aren't"} counted here.</p>}
       {!patterns ? (
         <div className="box work"><div>
           <p>Reading your {name} games, {done} of {total}.</p>

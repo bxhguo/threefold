@@ -10,7 +10,7 @@ import { formatClock, markOf } from "./words.ts";
 
 const LOW_CLOCK = 30;
 
-function Player({ game, color, ply }: { game: Game; color: Color; ply: number }) {
+function Player({ game, color, ply, notMe }: { game: Game; color: Color; ply: number; notMe?: () => void }) {
   const { headers, moves, clocks } = game;
   let clock = startingClock(headers.TimeControl);
   for (let i = 0; i < ply; i++) if (moves[i]!.color === color) clock = clocks[i] ?? clock;
@@ -21,6 +21,7 @@ function Player({ game, color, ply }: { game: Game; color: Color; ply: number })
       <i className={`side ${color}`} />
       {(color === "w" ? headers.White : headers.Black) || (color === "w" ? "White" : "Black")}
       {elo && /^\d+$/.test(elo) && <small>{elo}</small>}
+      {notMe && <button className="link" onClick={notMe}>Not you?</button>}
       {timed && clock !== null && <time className={clock < LOW_CLOCK ? "low" : undefined}>{formatClock(clock)}</time>}
     </div>
   );
@@ -37,11 +38,15 @@ interface Props {
   pgn: string;
   /** The side I played, or null to review the game without taking one. */
   side: Color | null;
+  /** Whether I picked the side by hand, so it could be the wrong one. */
+  picked: boolean;
+  /** Asks which side I played again. */
+  changeSide: () => void;
   /** Half-moves already played when the page opens. */
   start?: number;
 }
 
-export function Review({ game, pgn, side, start = 0 }: Props) {
+export function Review({ game, pgn, side, picked, changeSide, start = 0 }: Props) {
   const { retry, ...state } = useReview(game, pgn, side);
   const { review } = state;
   const [ply, setPly] = useState(start);
@@ -83,6 +88,7 @@ export function Review({ game, pgn, side, start = 0 }: Props) {
   const judged = review?.moves[ply - 1];
   const top: Color = bottom === "w" ? "b" : "w";
   const shared = { game, review, side, ply, go };
+  const player = (color: Color) => <Player game={game} color={color} ply={ply} notMe={picked && color === side ? changeSide : undefined} />;
 
   let nextLabel: ReactNode = "Next mistake";
   if (review && !errors.length) nextLabel = "No mistakes";
@@ -92,7 +98,7 @@ export function Review({ game, pgn, side, start = 0 }: Props) {
   return (
     <main className="review">
       <section>
-        <Player game={game} color={top} ply={ply} />
+        {player(top)}
         <div className="play" ref={board}>
           <EvalBar white={review ? review.whiteWin[ply]! : null} bottom={bottom} />
           <Board
@@ -103,7 +109,7 @@ export function Review({ game, pgn, side, start = 0 }: Props) {
             better={judged && judged.grade !== "best" ? judged.best.pv[0] : undefined}
           />
         </div>
-        <Player game={game} color={bottom} ply={ply} />
+        {player(bottom)}
         <div className="controls">
           <Icon far label="Start" d="M6 5v14M18 5l-8 7 8 7" disabled={ply === 0} onClick={() => step(0)} />
           <Icon label="Previous move" d="M15 5l-8 7 8 7" disabled={ply === 0} onClick={() => step(ply - 1)} />
@@ -118,7 +124,7 @@ export function Review({ game, pgn, side, start = 0 }: Props) {
         <MoveCard {...shared} errors={errors} state={state} retry={retry} />
         <div className="lower">
           <MoveList {...shared} go={step} />
-          <Summary game={game} review={review} side={side} state={state} />
+          <Summary game={game} review={review} side={side} state={state} retry={retry} />
         </div>
       </section>
     </main>

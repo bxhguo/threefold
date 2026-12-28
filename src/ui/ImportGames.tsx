@@ -44,12 +44,18 @@ export function ImportGames({ usernames, started }: { usernames: string[]; start
   };
   const [first, last] = from <= to ? [from, to] : [to, from];
   const chosen = found?.months.filter((month) => month >= first && month <= last) ?? [];
+  const start = async (name: string) => {
+    try {
+      await library.startImport(name, chosen);
+      started();
+    } catch {
+      setMessage({ text: "The import couldn't start, because this browser couldn't save it. It may be out of space.", bad: true });
+    }
+  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (looking) return;
-    if (!found) return void look();
-    void library.startImport(found.name, chosen);
-    started();
+    void (found ? start(found.name) : look());
   };
 
   const months = (label: string, value: string, set: (month: string) => void) => (

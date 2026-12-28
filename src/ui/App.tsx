@@ -3,12 +3,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ENGINE } from "../analysis/constants.ts";
 import { type Game, gameKey } from "../analysis/game.ts";
 import { loadGame } from "../analysis/loadGame.ts";
-import { describeDate, describeResult, describeTimeControl, type Kind } from "../analysis/pgnFile.ts";
+import { describeDate, describeResult, describeTimeControl, findSide, type Kind } from "../analysis/pgnFile.ts";
 import { library } from "../library/index.ts";
 import type { Pattern } from "../practice/queue.ts";
 import { Logo } from "./art.tsx";
 import { AddGames, PickGame, PickSide } from "./Entry.tsx";
-import { MyGames } from "./MyGames.tsx";
+import { MyGames, type Note } from "./MyGames.tsx";
 import { Patterns } from "./Patterns.tsx";
 import { type PositionList, Positions } from "./Positions.tsx";
 import { newSession, Practice, type Session } from "./Practice.tsx";
@@ -66,6 +66,9 @@ export function App() {
   const [screen, index, show] = useScreens();
   const state = useLibrary();
   const [kind, setKind] = useState<Kind | null>(null);
+  /** What came of a backup. Kept here because restoring one can swap the page it was started from. */
+  const [note, setNote] = useState<Note | null>(null);
+  useEffect(() => setNote(null), [index]);
   const home = () => show({ name: "home" });
 
   const patterns = () => show({ name: "patterns" });
@@ -81,6 +84,17 @@ export function App() {
     return null;
   };
 
+  /** Shows the review once the side is written down. It still opens if that can't be saved. */
+  const chooseSide = async (game: Game, pgn: string, side: Color | null) => {
+    await library.pickSide(game, pgn, side).catch(() => {});
+    show({ name: "review", game, pgn, side });
+  };
+  /** The side for a review, which may have been changed since the screen was opened, and whether I picked it by hand. */
+  const sideFor = ({ game, side }: Extract<Screen, { name: "review" }>) => ({
+    side: library.sideOf(gameKey(game), game.headers, side),
+    picked: !findSide(game.headers, state.usernames),
+  });
+
   const empty = !state.games.length && !state.importing;
   const adding = screen.name === "add" || (screen.name === "home" && empty);
   return (
@@ -94,15 +108,15 @@ export function App() {
         {!adding && state.ready && <button className={`btn${screen.name === "home" ? "" : " wide"}`} onClick={() => show({ name: "add" })}>Add games</button>}
       </header>
       {screen.name === "home" && !state.ready && <main className="enter" aria-busy="true" />}
-      {screen.name === "home" && state.ready && !empty && <MyGames state={state} kind={kind} setKind={setKind} open={(saved) => open(saved.pgn)} showPatterns={patterns} practise={() => practise()} />}
+      {screen.name === "home" && state.ready && !empty && <MyGames state={state} note={note} setNote={setNote} kind={kind} setKind={setKind} open={(saved) => open(saved.pgn)} showPatterns={patterns} practise={() => practise()} />}
       {screen.name === "patterns" && <Patterns state={state} kind={kind} setKind={setKind} show={(list) => show({ name: "positions", list })} />}
       {screen.name === "positions" && <Positions list={screen.list} games={state.games} open={open} practise={practise} />}
       {screen.name === "practice" && <Practice key={index} state={state} kind={kind} setKind={setKind} session={screen.session} open={open} />}
-      {adding && state.ready && <AddGames state={state} open={open} pick={(games, source) => show({ name: "pick", games, source })} started={screen.name === "home" ? () => {} : home} />}
+      {adding && state.ready && <AddGames state={state} note={note} setNote={setNote} open={open} pick={(games, source) => show({ name: "pick", games, source })} started={screen.name === "home" ? () => {} : home} />}
       {state.ready && (adding || screen.name === "home") && <About />}
       {screen.name === "pick" && <PickGame games={screen.games} source={screen.source} usernames={state.usernames} open={open} />}
-      {screen.name === "side" && <PickSide game={screen.game} usernames={state.usernames} choose={(side) => show({ ...screen, name: "review", side })} />}
-      {screen.name === "review" && <Review key={index} game={screen.game} pgn={screen.pgn} side={screen.side} start={screen.start} />}
+      {screen.name === "side" && <PickSide game={screen.game} usernames={state.usernames} choose={(side) => void chooseSide(screen.game, screen.pgn, side)} />}
+      {screen.name === "review" && <Review key={index} game={screen.game} pgn={screen.pgn} {...sideFor(screen)} changeSide={() => show({ name: "side", game: screen.game, pgn: screen.pgn })} start={screen.start} />}
     </>
   );
 }

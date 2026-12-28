@@ -49,7 +49,7 @@ export class BrowserStore implements Store {
     return this.read<GameReview | undefined>(({ reviews }) => reviews.get([id, depth]));
   }
 
-  addGames(games: SavedGame[], settings?: (added: SavedGame[]) => Partial<Settings>) {
+  addGames(games: SavedGame[], settings?: (added: SavedGame[], now: Settings) => Partial<Settings>) {
     return this.write(async (stores) => {
       const added: SavedGame[] = [];
       for (const game of games) {
@@ -58,7 +58,7 @@ export class BrowserStore implements Store {
         if (next) stores.games.put(next);
         if (!known) added.push(game);
       }
-      if (settings) this.putSettings(stores, settings(added));
+      if (settings) await this.changeSettings(stores, (now) => settings(added, now));
       return added;
     });
   }
@@ -85,17 +85,20 @@ export class BrowserStore implements Store {
   }
 
   async settings(): Promise<Settings> {
-    return this.write(async ({ settings }) => ({
-      job: (await answer<Settings["job"] | undefined>(settings.get("job"))) ?? NO_SETTINGS.job,
-      paused: (await answer<boolean | undefined>(settings.get("paused"))) ?? NO_SETTINGS.paused,
-    }));
+    return this.write((stores) => this.readSettings(stores));
   }
-  async saveSettings(change: Partial<Settings>) {
-    await this.write(async (stores) => this.putSettings(stores, change));
+  async saveSettings(change: (now: Settings) => Partial<Settings>) {
+    await this.write((stores) => this.changeSettings(stores, change));
   }
 
-  private putSettings(stores: Stores, change: Partial<Settings>) {
-    for (const [name, value] of Object.entries(change)) stores.settings.put(value, name);
+  private async readSettings({ settings }: Stores): Promise<Settings> {
+    return {
+      job: (await answer<Settings["job"] | undefined>(settings.get("job"))) ?? NO_SETTINGS.job,
+      paused: (await answer<boolean | undefined>(settings.get("paused"))) ?? NO_SETTINGS.paused,
+    };
+  }
+  private async changeSettings(stores: Stores, change: (now: Settings) => Partial<Settings>) {
+    for (const [name, value] of Object.entries(change(await this.readSettings(stores)))) stores.settings.put(value, name);
   }
 
   private stores(transaction: IDBTransaction) {

@@ -202,7 +202,7 @@ export function MoveList({ game, review, side, ply, go }: Shared) {
   );
 }
 
-export function Summary({ game, review, side, state }: Omit<Shared, "ply" | "go"> & { state: ReviewState }) {
+export function Summary({ game, review, side, state, retry }: Omit<Shared, "ply" | "go"> & { state: ReviewState; retry: () => void }) {
   const total = game.moves.length;
   const players: Color[] = side === "b" ? ["b", "w"] : ["w", "b"];
   const estimate = state.stage !== "done";
@@ -232,7 +232,7 @@ export function Summary({ game, review, side, state }: Omit<Shared, "ply" | "go"
             <progress max={total} value={state.done} />
           </>
         )}
-        {review && state.stage === "failed" && "Estimate from a quick look. The deeper check stopped."}
+        {review && state.stage === "failed" && <>Estimate from a quick look. The deeper check stopped. {state.problem} <button className="link" onClick={retry}>Try again</button></>}
       </div>
       {review && (
         <table>

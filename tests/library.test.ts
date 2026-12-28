@@ -5,7 +5,7 @@ import { parseGame } from "../src/analysis/game.ts";
 import { countPlies, endedAt, kindOf, readHeaders } from "../src/analysis/pgnFile.ts";
 import { makeBackup, readBackup } from "../src/library/backup.ts";
 import { type ApiGame, chooseGames, gamesInMonth, monthsWithGames } from "../src/library/chessCom.ts";
-import { Library, type LibraryOptions, needsReview } from "../src/library/library.ts";
+import { Library, type LibraryOptions, monthsLeft, needsReview } from "../src/library/library.ts";
 import { MemoryStore } from "../src/library/memoryStore.ts";
 import { GAMES } from "./helpers/games.ts";
 import { startScriptedEngine } from "./helpers/scriptedEngine.ts";
@@ -44,6 +44,15 @@ function openLibrary(store: MemoryStore, options: Partial<LibraryOptions> = {}, 
     saveNames: (next) => (names = next),
     ...options,
   });
+}
+/** Two ends of a channel, as two open tabs have. */
+function twoTabs() {
+  type Channel = NonNullable<LibraryOptions["channel"]>;
+  const tabs: Channel[] = [0, 1].map((i) => ({
+    onmessage: null,
+    postMessage: (data) => void setTimeout(() => tabs[1 - i]!.onmessage?.call(tabs[1 - i] as BroadcastChannel, { data: structuredClone(data) } as MessageEvent)),
+  }));
+  return tabs as [Channel, Channel];
 }
 const allReviewed = (library: Library, count: number) =>
   vi.waitFor(() => {
@@ -144,6 +153,51 @@ describe("importing", () => {
     await library.startImport("bob", ["2026/12", "2026/10"]);
     await allReviewed(library, 3);
     expect(library.getState().importing?.job).toMatchObject({ added: 1, known: 2 });
+  });
+
+  it("carries on with the first import when another is started, also under another name", async () => {
+    const site = chessCom({ ...months, "2026/09": [apiGame(6)] });
+    const store = new MemoryStore();
+    const library = openLibrary(store, { asking: site });
+    await library.startImport("bob", ["2026/12", "2026/11"]);
+    // The month that is still waiting isn't fetched twice.
+    await library.startImport("BOB", ["2026/11", "2026/10"]);
+    await library.startImport("carol", ["2026/09"]);
+    expect(monthsLeft(library.getState().importing!.job)).toBe(4);
+    await allReviewed(library, 6);
+    expect(site.asked).toEqual(["2026/12", "2026/11", "2026/10", "2026/09"]);
+    expect(library.getState().importing?.job).toMatchObject({ months: [], total: 4, added: 6, variants: 1 });
+    expect((await store.settings()).job).toBeNull();
+  });
+
+  it("does the same when the other import is started in another tab, which can also stop them", async () => {
+    const [here, there] = twoTabs();
+    const store = new MemoryStore();
+    let names = ["bob"];
+    const shared = { asking: chessCom(months), readNames: () => names, saveNames: (next: string[]) => (names = next) };
+    const first = openLibrary(store, { ...shared, channel: here });
+    const second = openLibrary(store, { ...shared, channel: there, whenAlone: (_, waiting) => waiting() });
+    await Promise.all([first.ready, second.ready]);
+    await first.startImport("bob", ["2026/12"]);
+    await second.startImport("bob", ["2026/11", "2026/10"]);
+    await allReviewed(first, 5);
+    expect(shared.asking.asked).toEqual(["2026/12", "2026/11", "2026/10"]);
+    await vi.waitFor(() => expect(second.getState().importing?.job).toMatchObject({ months: [], total: 3, added: 5 }));
+
+    await first.startImport("bob", ["2026/12", "2026/11", "2026/10"]);
+    await second.endImport();
+    await vi.waitFor(() => expect(first.getState().importing).toBeNull());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect((await store.settings()).job).toBeNull();
+    expect(shared.asking.asked.length).toBeLessThan(6);
+  });
+
+  it("says so when an import can't be saved", async () => {
+    const store = new MemoryStore();
+    vi.spyOn(store, "saveSettings").mockRejectedValue(new Error("no space left"));
+    const library = openLibrary(store, { asking: chessCom(months) });
+    await expect(library.startImport("bob", ["2026/12"])).rejects.toThrow("no space left");
+    expect(library.getState().importing).toBeNull();
   });
 
   it("keeps the months that are left when chess.com stops answering, and can be stopped", async () => {
@@ -291,6 +345,21 @@ describe("saving an opened game", () => {
     expect(library.getState().games.find(({ saved }) => saved.id === uuid(1))?.saved.side).toBeUndefined();
   });
 
+  it("lets me change the side I picked, also to neither, but not just by opening the game again", async () => {
+    const library = openLibrary(new MemoryStore());
+    const game = parseGame(PASTED);
+    await library.pickSide(game, PASTED, "w");
+    await library.pickSide(game, PASTED, "b");
+    expect(library.getState().games.map(({ side }) => side)).toEqual(["b"]);
+    // Going back to a screen from before the change opens it with the old side.
+    const id = await library.keep(game, PASTED, "w");
+    expect(library.sideOf(id, game.headers)).toBe("b");
+    await library.pickSide(game, PASTED, null);
+    await library.keep(game, PASTED, "w");
+    expect(library.sideOf(id, game.headers, "w")).toBeNull();
+    expect(library.getState().games).toEqual([]);
+  });
+
   it("redoes results from another engine version", async () => {
     const store = new MemoryStore();
     const library = openLibrary(store);
@@ -328,6 +397,23 @@ describe("backups", () => {
     expect(restored.getState().usernames).toEqual(["bob"]);
     expect(restored.getState().problem).toBeNull();
     expect(await restored.restore(text)).toEqual({ games: 0, reviews: 0 });
+  });
+
+  it("shows the games it did save when it runs out of space, and carries on from there", async () => {
+    const { library } = await fill();
+    const text = await (await library.makeBackup()).text();
+    const store = new MemoryStore();
+    const save = vi.spyOn(store, "saveReview").mockRejectedValue(new Error("no space left"));
+    let names: string[] = [];
+    const options = { startEngine: () => new Promise<never>(() => {}), readNames: () => names, saveNames: (next: string[]) => (names = next) };
+    const restored = openLibrary(store, options);
+    await expect(restored.restore(text)).rejects.toThrow("Only part of that backup could be saved.");
+    expect(restored.getState().games).toHaveLength(3);
+    const reopened = openLibrary(store, options);
+    await reopened.ready;
+    expect(reopened.getState().games).toHaveLength(3);
+    save.mockRestore();
+    expect(await reopened.restore(text)).toEqual({ games: 0, reviews: 3 });
   });
 
   it("refuses other files, damaged ones and newer ones without saving anything", async () => {

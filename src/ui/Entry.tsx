@@ -8,9 +8,9 @@ import { library } from "../library/index.ts";
 import type { LibraryState } from "../library/library.ts";
 import { Piece } from "./art.tsx";
 import { ImportGames } from "./ImportGames.tsx";
-import { Backup, Unsaved } from "./MyGames.tsx";
+import { Backup, type NoteProps, Unsaved } from "./MyGames.tsx";
 
-interface AddProps {
+interface AddProps extends NoteProps {
   state: LibraryState;
   /** Opens one game. Returns what is wrong with it, or null if it opened. */
   open: (pgn: string) => string | null;
@@ -19,7 +19,7 @@ interface AddProps {
   started: () => void;
 }
 
-export function AddGames({ state, open, pick, started }: AddProps) {
+export function AddGames({ state, note, setNote, open, pick, started }: AddProps) {
   const [pgn, setPgn] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -69,7 +69,7 @@ export function AddGames({ state, open, pick, started }: AddProps) {
         </div>
       </form>
       <Usernames usernames={state.usernames} />
-      {!state.games.length && <Backup empty />}
+      {!state.games.length && <Backup empty note={note} setNote={setNote} />}
     </main>
   );
 }

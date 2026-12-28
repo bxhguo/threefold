@@ -42,6 +42,8 @@ export interface ImportJob {
   known: number;
   variants: number;
   short: number;
+  /** Imports asked for while this one was running, which it carries on with. The numbers above cover them too. */
+  later?: { username: string; months: string[] }[];
 }
 
 export interface Settings {
@@ -57,14 +59,15 @@ export interface Store {
    * Adds the games it doesn't have and returns them. A game it has is left alone, apart from gaining a side.
    * The settings are saved in the same step, so closing the tab can't separate the two.
    */
-  addGames(games: SavedGame[], settings?: (added: SavedGame[]) => Partial<Settings>): Promise<SavedGame[]>;
+  addGames(games: SavedGame[], settings?: (added: SavedGame[], now: Settings) => Partial<Settings>): Promise<SavedGame[]>;
   /** Changes a saved game in one step, so nothing written by another tab gets lost. Gives nothing when it isn't there. */
   change(id: string, to: (game: SavedGame) => SavedGame): Promise<SavedGame | undefined>;
   /** Saves a review and its note, and returns the updated game. */
   saveReview(id: string, review: GameReview): Promise<SavedGame | undefined>;
   review(id: string, depth: number): Promise<GameReview | undefined>;
   settings(): Promise<Settings>;
-  saveSettings(change: Partial<Settings>): Promise<void>;
+  /** Changes the settings in one step, so nothing written by another tab gets lost. */
+  saveSettings(change: (now: Settings) => Partial<Settings>): Promise<void>;
 }
 
 export const NO_SETTINGS: Settings = { job: null, paused: false };

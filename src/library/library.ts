@@ -76,7 +76,8 @@ export class Library {
   private state: LibraryState;
   private store: Store = new MemoryStore();
   private working = false;
-  private fetching = false;
+  /** The import being worked on, as it was when its current month was asked for. */
+  private fetching: ImportJob | null = null;
   private cancel = new AbortController();
   private due: ReturnType<typeof setTimeout> | undefined;
   /** Done once the saved games have been read. */
@@ -121,9 +122,10 @@ export class Library {
     return () => void this.listeners.delete(listener);
   };
 
-  /** The side I played: the one with my name, or else the one I picked. */
-  sideOf(id: string, headers: Headers): Color | null {
-    return findSide(headers, this.state.usernames) ?? this.saved.get(id)?.side ?? null;
+  /** The side I played: the one with my name, or else the one I picked. `unsaved` is the answer for a game that isn't saved. */
+  sideOf(id: string, headers: Headers, unsaved: Color | null = null): Color | null {
+    const saved = this.saved.get(id);
+    return findSide(headers, this.state.usernames) ?? (saved ? saved.side ?? null : unsaved);
   }
 
   setUsernames(usernames: string[]) {
@@ -140,13 +142,13 @@ export class Library {
 
   // Importing
 
+  /** Starts an import, or adds it to the one that's running. Fails when it can't be saved. */
   async startImport(username: string, months: string[]) {
     await this.ready;
     this.options.keepData?.();
     this.addUsername(username);
-    this.cancelFetch();
-    const job: ImportJob = { username: username.trim(), months, total: months.length, added: 0, known: 0, variants: 0, short: 0 };
-    await this.store.saveSettings({ job });
+    let job!: ImportJob;
+    await this.store.saveSettings((now) => ({ job: (job = withMonths(now.job, username.trim(), months)) }));
     this.showImport({ job });
     // When another tab does the work, it has to pick the import up.
     if (!this.working) this.tell({ type: "everything" });
@@ -164,7 +166,7 @@ export class Library {
   /** Stops an import, or clears away the message about a finished one. */
   async endImport() {
     this.cancelFetch();
-    await this.store.saveSettings({ job: null });
+    await this.store.saveSettings(() => ({ job: null }));
     this.showImport(null);
     if (!this.working) this.tell({ type: "everything" });
   }
@@ -172,48 +174,50 @@ export class Library {
   private cancelFetch() {
     this.cancel.abort();
     this.cancel = new AbortController();
-    this.fetching = false;
+    this.fetching = null;
   }
 
   private async runImport() {
     if (this.fetching || !this.state.importing?.job.months.length || this.state.importing.problem) return;
-    this.fetching = true;
     const { signal } = this.cancel;
     let { job } = this.state.importing;
+    /** With what has been added to it since. */
+    const latest = () => this.state.importing?.job ?? job;
     try {
       while (job.months.length) {
+        this.fetching = job;
         const found = chooseGames(
           await gamesInMonth(job.username, job.months[0]!, {
             ...this.options.asking,
             signal,
-            onWait: (seconds, why) => this.showImport({ job, waiting: { seconds, why } }),
+            onWait: (seconds, why) => this.showImport({ job: latest(), waiting: { seconds, why } }),
           }),
         );
         let next = job;
-        const added = await this.store.addGames(found.games, (added) => {
-          next = {
-            ...job,
-            months: job.months.slice(1),
-            added: job.added + added.length,
-            known: job.known + found.games.length - added.length,
-            variants: job.variants + found.variants,
-            short: job.short + found.short,
-          };
-          // A newer import may have replaced this one in the meantime.
-          return signal.aborted ? {} : { job: next.months.length ? next : null };
+        const added = await this.store.addGames(found.games, (added, now) => {
+          // It may have been stopped in the meantime, here or in another tab.
+          if (signal.aborted || !now.job || !sameMonth(now.job, job)) return {};
+          next = withoutMonth({
+            ...now.job,
+            added: now.job.added + added.length,
+            known: now.job.known + found.games.length - added.length,
+            variants: now.job.variants + found.variants,
+            short: now.job.short + found.short,
+          });
+          return { job: next.months.length ? next : null };
         });
         for (const game of added) this.saved.set(game.id, game);
         this.update({ games: this.listGames() });
         this.tell({ type: "everything" });
         this.reviewer.wake();
-        if (signal.aborted) return;
+        if (signal.aborted || next === job) return;
         job = next;
         this.showImport({ job });
       }
     } catch (error) {
-      if (!signal.aborted) this.showImport({ job, problem: error instanceof Error ? error.message : String(error) });
+      if (!signal.aborted) this.showImport({ job: latest(), problem: error instanceof Error ? error.message : String(error) });
     } finally {
-      if (!signal.aborted) this.fetching = false;
+      if (!signal.aborted) this.fetching = null;
     }
   }
 
@@ -229,7 +233,7 @@ export class Library {
     if (paused) this.reviewer.pause();
     else if (this.working) this.reviewer.resume();
     this.showProgress();
-    await this.store.saveSettings({ paused });
+    await this.store.saveSettings(() => ({ paused }));
     this.tell({ type: "everything" });
   }
 
@@ -246,13 +250,20 @@ export class Library {
     const id = gameKey(game);
     const { headers } = game;
     // A side that follows from my usernames isn't written down, so changing the usernames changes it.
-    const picked = findSide(headers, this.state.usernames) ? undefined : (side ?? undefined);
+    // A saved game keeps what it has, because a screen from before I changed the side still holds the old one.
+    const picked = findSide(headers, this.state.usernames) || (await this.store.game(id)) ? undefined : (side ?? undefined);
     const saved: SavedGame = {
       id, pgn, kind: kindOf(headers.TimeControl), endedAt: endedAt(headers), plies: game.moves.length, results: {}, ...(picked && { side: picked }),
     };
     await this.store.addGames([saved]);
     this.replace(await this.store.game(id));
     return id;
+  }
+
+  /** Writes down the side I say I played, or that I played neither, in place of what I said before. */
+  async pickSide(game: Game, pgn: string, side: Color | null) {
+    const id = await this.keep(game, pgn, side);
+    this.replace(await this.store.change(id, ({ side: _, ...saved }) => ({ ...saved, ...(side && { side }) })));
   }
 
   async savedReview(id: string, depth: number): Promise<GameReview | undefined> {
@@ -291,26 +302,32 @@ export class Library {
     await this.ready;
     this.options.keepData?.();
     const added = await this.store.addGames(backup.games);
-    let reviews = 0;
-    for (const { id, review } of backup.reviews) {
-      const game = await this.store.game(id);
-      if (!game || hasResult(game, review.depth) || (game.results[review.depth] && review.engine !== ENGINE.version)) continue;
-      await this.store.saveReview(id, review);
-      reviews++;
-    }
-    for (const { id, puzzles, practice } of backup.games) {
-      if (puzzles || practice) {
-        await this.store.change(id, (game) => ({
-          ...game,
-          ...((game.puzzles ?? puzzles) && { puzzles: game.puzzles ?? puzzles }),
-          ...((game.practice ?? practice) && { practice: { ...practice, ...game.practice } }),
-        }));
-      }
-    }
+    // Before anything else can fail, because games only show up under my usernames.
     for (const name of backup.usernames) this.addUsername(name);
-    await this.reload();
-    this.tell({ type: "everything" });
-    this.wake();
+    let reviews = 0;
+    try {
+      for (const { id, review } of backup.reviews) {
+        const game = await this.store.game(id);
+        if (!game || hasResult(game, review.depth) || (game.results[review.depth] && review.engine !== ENGINE.version)) continue;
+        await this.store.saveReview(id, review);
+        reviews++;
+      }
+      for (const { id, puzzles, practice } of backup.games) {
+        if (puzzles || practice) {
+          await this.store.change(id, (game) => ({
+            ...game,
+            ...((game.puzzles ?? puzzles) && { puzzles: game.puzzles ?? puzzles }),
+            ...((game.practice ?? practice) && { practice: { ...practice, ...game.practice } }),
+          }));
+        }
+      }
+    } catch (cause) {
+      throw new Error("Only part of that backup could be saved. This browser may be out of space. Restoring it again carries on from there.", { cause });
+    } finally {
+      await this.reload();
+      this.tell({ type: "everything" });
+      this.wake();
+    }
     return { games: added.length, reviews };
   }
 
@@ -343,12 +360,11 @@ export class Library {
     this.saved.clear();
     for (const game of games) this.saved.set(game.id, game);
     const usernames = this.options.readNames();
-    const known = this.state.importing;
     this.update({
       usernames,
       games: this.listGames(usernames),
       paused,
-      ...(job && !(this.fetching && sameJob(known?.job, job)) && { importing: { job } }),
+      ...(job && !this.fetching && { importing: { job } }),
     });
     if (paused) this.reviewer.pause();
   }
@@ -359,7 +375,7 @@ export class Library {
     else {
       const { paused } = this.state;
       const { job } = await this.store.settings();
-      if (this.fetching && !(job && sameJob(this.state.importing?.job, job))) {
+      if (this.fetching && !(job && sameMonth(job, this.fetching))) {
         this.cancelFetch();
         this.update({ importing: null });
       }
@@ -423,7 +439,26 @@ export class Library {
   }
 }
 
-const sameJob = (a: ImportJob | undefined, b: ImportJob) => a?.username === b.username && a.total === b.total;
+const sameMonth = (a: ImportJob, b: ImportJob) => a.username === b.username && a.months[0] === b.months[0];
+
+/** Adds months to an unfinished import, or starts one. Months that are still waiting aren't fetched twice. */
+function withMonths(job: ImportJob | null, username: string, months: string[]): ImportJob {
+  if (!job) return { username, months, total: months.length, added: 0, known: 0, variants: 0, short: 0 };
+  const { later = [] } = job;
+  const waiting = [job, ...later].flatMap((part) => (sameName(part.username, username) ? part.months : []));
+  const fresh = months.filter((month) => !waiting.includes(month));
+  return fresh.length ? { ...job, total: job.total + fresh.length, later: [...later, { username, months: fresh }] } : job;
+}
+
+/** Takes off the month that's done, and moves on to what was asked for later. */
+function withoutMonth(job: ImportJob): ImportJob {
+  const months = job.months.slice(1);
+  const [next, ...later] = job.later ?? [];
+  return months.length || !next ? { ...job, months } : { ...job, ...next, later };
+}
+
+/** Months an import still has to fetch. */
+export const monthsLeft = ({ months, later = [] }: ImportJob) => [{ months }, ...later].reduce((sum, part) => sum + part.months.length, 0);
 
 /** Whether a reviewed game still has to be looked at for puzzles. */
 export const needsPuzzles = ({ saved, side }: MyGame) =>

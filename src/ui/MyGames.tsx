@@ -3,11 +3,11 @@ import { adjustForRating } from "../analysis/accuracy.ts";
 import { DEPTH } from "../analysis/constants.ts";
 import { describeClock, describeDate, describeMonth, describeOpening, type Kind, KINDS, kindName, outcomeFor } from "../analysis/pgnFile.ts";
 import { library } from "../library/index.ts";
-import { type ImportState, type LibraryState, type MyGame, needsPuzzles, needsReview } from "../library/library.ts";
+import { type ImportState, type LibraryState, type MyGame, monthsLeft, needsPuzzles, needsReview } from "../library/library.ts";
 import { hasResult, type SavedGame } from "../library/saved.ts";
 import { count } from "./words.ts";
 
-interface Props {
+interface Props extends NoteProps {
   state: LibraryState;
   /** The time control being shown, or null for the one with the most games. */
   kind: Kind | null;
@@ -37,7 +37,7 @@ export const KindTabs = ({ kinds, shown, setKind }: { kinds: KindGames[]; shown:
   </div>
 );
 
-export function MyGames({ state, kind, setKind, open, showPatterns, practise }: Props) {
+export function MyGames({ state, note, setNote, kind, setKind, open, showPatterns, practise }: Props) {
   const [problem, setProblem] = useState<string | null>(null);
   const { kinds, shown } = byKind(state.games, kind);
 
@@ -60,7 +60,7 @@ export function MyGames({ state, kind, setKind, open, showPatterns, practise }: 
           <GameList games={shown.games} active={state.active} open={(saved) => setProblem(open(saved))} />
         </>
       )}
-      <Backup />
+      <Backup note={note} setNote={setNote} />
     </main>
   );
 }
@@ -72,7 +72,7 @@ export const Unsaved = () => (
 );
 
 function Importing({ job, waiting, problem }: ImportState) {
-  const done = job.total - job.months.length;
+  const done = job.total - monthsLeft(job);
   const month = job.months[0];
   if (problem) {
     return (
@@ -216,19 +216,28 @@ function Score({ saved, color, rating, done }: { saved: SavedGame; color: "white
   return <i>{done === undefined ? "Waiting" : `Reviewing, ${Math.floor((done / saved.plies) * 100)}%`}</i>;
 }
 
+export interface Note {
+  text: string;
+  bad?: boolean;
+}
+
+export interface NoteProps {
+  note: Note | null;
+  setNote: (note: Note | null) => void;
+}
+
 /** Saves everything to one file, or reads it back in. */
-export function Backup({ empty = false }: { empty?: boolean }) {
-  const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
+export function Backup({ empty = false, note, setNote }: NoteProps & { empty?: boolean }) {
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
 
   const attempt = async (work: () => Promise<string>) => {
     setBusy(true);
-    setMessage(null);
+    setNote(null);
     try {
-      setMessage({ text: await work() });
+      setNote({ text: await work() });
     } catch (error) {
-      setMessage({ text: error instanceof Error ? error.message : String(error), bad: true });
+      setNote({ text: error instanceof Error ? error.message : String(error), bad: true });
     } finally {
       setBusy(false);
     }
@@ -259,7 +268,7 @@ export function Backup({ empty = false }: { empty?: boolean }) {
           ? "Used Threefold somewhere else? Bring your games and reviews over with a backup file."
           : "Your games are only saved in this browser, which can clear them if you stay away for a while. A backup file keeps them safe, and moves them to another device."}
       </p>
-      {message && <p className={message.bad ? "problem" : "note"} role="status">{message.text}</p>}
+      {note && <p className={note.bad ? "problem" : "note"} role="status">{note.text}</p>}
       <div className="row">
         {!empty && <button className="btn" disabled={busy} onClick={save}>Save a backup</button>}
         <button className="btn" disabled={busy} onClick={() => file.current!.click()}>Restore a backup</button>
