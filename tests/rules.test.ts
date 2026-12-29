@@ -1,6 +1,6 @@
 import { Chess } from "chess.js";
 import { describe, expect, it } from "vitest";
-import type { MoveReview } from "../src/analysis/analyze.ts";
+import { isTurningPoint, type MoveReview } from "../src/analysis/analyze.ts";
 import { findOpening } from "../src/analysis/book.ts";
 import { captureCheck } from "../src/analysis/captureCheck.ts";
 import { gameKey, parseGame } from "../src/analysis/game.ts";
@@ -150,5 +150,17 @@ describe("engine output", () => {
     expect(parseInfo("info depth 14 score mate -3 nodes 9 pv e8e7")?.line).toEqual({ cp: -1000, mate: -3, pv: ["e8e7"] });
     expect(parseInfo("info depth 14 score cp 20 lowerbound nodes 9 pv e2e4")?.bound).toBe(true);
     expect(parseInfo("info depth 14 currmove e2e4 currmovenumber 1")).toBeNull();
+  });
+});
+
+describe("the moves a graph flags", () => {
+  it("flags Brilliant, Great, Miss, Mistake and Blunder, and nothing else", () => {
+    for (const grade of ["mistake", "blunder"] as const) {
+      expect(isTurningPoint({ grade, label: null })).toBe(true);
+      expect(isTurningPoint({ grade, label: "miss" })).toBe(true);
+    }
+    for (const label of ["brilliant", "great"] as const) expect(isTurningPoint({ grade: "best", label })).toBe(true);
+    for (const grade of ["best", "excellent", "good", "inaccuracy"] as const) expect(isTurningPoint({ grade, label: null })).toBe(false);
+    for (const label of ["book", "forced"] as const) expect(isTurningPoint({ grade: "best", label })).toBe(false);
   });
 });

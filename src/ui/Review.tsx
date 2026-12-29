@@ -124,7 +124,7 @@ export function Review({ game, pgn, side, picked, changeSide, start = 0, example
       </section>
       <section className="sheet">
         <MoveCard {...shared} errors={errors} state={state} retry={retry} />
-        <Graph {...shared} errors={errors} />
+        <Graph {...shared} />
         <div className="lower">
           <MoveList {...shared} go={step} />
           <Summary game={game} review={review} side={side} state={state} retry={retry} />

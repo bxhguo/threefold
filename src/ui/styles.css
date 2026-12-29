@@ -59,13 +59,19 @@ footer a { color: var(--color-accent-2); text-underline-offset: 3px }
 
 .sheet { display: grid; grid-template-rows: auto 92px minmax(0, 1fr); gap: var(--space-md); min-height: 0; height: calc(var(--b) + 138px) }
 .card, .graph, .moves, .sum, .box, .list, .tile, .sides button, .solving .card { background: var(--stock), var(--sheet); border-radius: var(--r); box-shadow: inset 0 0 0 1px var(--rule), var(--shadow-card) }
-.graph { position: relative; overflow: hidden; background: var(--color-ink-2); cursor: pointer; touch-action: pan-y; box-shadow: none }
+.graph { position: relative; isolation: isolate; overflow: hidden; background: var(--color-ink-2); cursor: pointer; touch-action: pan-y; box-shadow: none }
 .graph svg.area { position: absolute; inset: 0; width: 100%; height: 100% }
 .graph .white { fill: var(--color-card) } .graph .even { stroke: var(--color-kraft) }
 .graph .cur { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--color-accent-3) }
-.graph .dot { position: absolute; transform: translate(-50%, -50%); padding: 2px; background: var(--color-card); border-radius: 50%; font-size: var(--text-xs) }
-.graph .cap { position: absolute; left: 8px; padding: 0 6px; border-radius: 6px; font-size: .75rem; pointer-events: none }
-.graph .cap.b { top: 7px; background: var(--color-ink-2); color: var(--color-paper) } .graph .cap.w { bottom: 7px; background: var(--color-card); color: var(--ink) }
+/* Small, because a game can have 30 of them. The move on the board gets the big one. */
+.graph .dot { position: absolute; transform: translate(-50%, -50%); padding: 1.5px; background: var(--color-card); border-radius: 50%; font-size: .5625rem }
+/* Where they touch, a plain mistake goes under the rarer ones. */
+.graph .dot:not(:has(.m-mistake)) { z-index: 1 }
+.graph .dot.now { z-index: 2; padding: 2px; font-size: var(--text-xs) }
+/* The names read upwards in a strip of their own, where no marker can cover them. */
+.graph .cap { position: absolute; left: 0; width: 22px; height: 50%; display: grid; place-items: center; writing-mode: vertical-rl; transform: rotate(180deg); font-size: .75rem }
+.graph .plot { position: absolute; inset: 0 0 0 22px }
+.graph .cap.b { top: 0; background: var(--color-ink-2); color: var(--color-paper) } .graph .cap.w { bottom: 0; background: var(--color-card); color: var(--ink) }
 
 .card { padding: var(--space-md) var(--space-lg) 20px; min-height: 204px }
 .card.bad { background: var(--stock), var(--wrong) }
@@ -244,7 +250,7 @@ progress::-webkit-progress-bar { background: var(--color-paper-3) } progress::-w
   .controls { position: fixed; z-index: 9; bottom: 0; inset-inline: 0; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); background: var(--ground); border-top: 1px solid var(--rule) }
   .controls .ic { width: 48px; height: 44px } .controls .btn { min-height: 44px; padding: 0 var(--space-md) } .controls .far { display: none }
   .sheet { display: flex; flex-direction: column; gap: var(--space-sm); height: auto; padding: 0 var(--space-sm) }
-  .graph { flex: none; height: 92px } .graph .cap span { display: none } .card { min-height: 190px; padding: var(--space-md) var(--space-md) } .card h2 { font-size: 1.25rem } .card h2 .gm { width: 27px; height: 27px } .card h2 .chance { margin-left: 0; flex-basis: 100%; white-space: normal }
+  .graph { flex: none; height: 92px } .card { min-height: 190px; padding: var(--space-md) var(--space-md) } .card h2 { font-size: 1.25rem } .card h2 .gm { width: 27px; height: 27px } .card h2 .chance { margin-left: 0; flex-basis: 100%; white-space: normal }
   .lower { display: flex; flex-direction: column-reverse; gap: var(--space-sm) } .moves { overflow: visible } .moves button { min-height: 44px } .moves li > i { padding-top: var(--space-sm) }
   .sum { padding: var(--space-md) } .sum .acc b { font-size: 2.5rem } .sum table { font-size: 1rem } .sum tbody th { padding: var(--space-xs) 0 } .sum tbody .gm { width: 20px; height: 20px }
   .enter { padding: var(--space-lg) var(--space-md) var(--space-xl) } .enter h1 { font-size: 2rem } .box { padding: var(--space-md) } .work.work { padding: var(--space-md) var(--space-md) }

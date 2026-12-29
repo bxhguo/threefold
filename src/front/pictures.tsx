@@ -3,7 +3,7 @@ import { Chess, type Color } from "chess.js";
 import type { CSSProperties, ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { adjustForRating } from "../analysis/accuracy.ts";
-import { type GameReview, isError, type MoveReview } from "../analysis/analyze.ts";
+import { type GameReview, isError, isTurningPoint, type MoveReview } from "../analysis/analyze.ts";
 import book from "../analysis/book.json" with { type: "json" };
 import { ENGINE, PATTERNS, PRACTICE } from "../analysis/constants.ts";
 import { type Game, parseGame } from "../analysis/game.ts";
@@ -116,8 +116,8 @@ function Graph({ review, ply }: { review: GameReview; ply: number }) {
     <div className="line">
       <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d={`M0 100L${review.whiteWin.map((white, i) => `${(i / last) * 1000} ${100 - white}`).join("L")}L1000 100z`} /></svg>
       <i style={{ left: `${(ply / last) * 100}%` }} />
-      {review.moves.filter(isError).map((move) => (
-        <span key={move.ply} style={{ left: `${((move.ply + 1) / last) * 100}%`, top: `${100 - review.whiteWin[move.ply + 1]!}%` }}><Mark id={markOf(move)} named={false} /></span>
+      {review.moves.filter(isTurningPoint).map((move) => (
+        <span key={move.ply} style={{ left: `${((move.ply + 1) / last) * 100}%`, top: `calc(${100 - review.whiteWin[move.ply + 1]!}% ${move.color === "w" ? "+" : "-"} 8px)` }}><Mark id={markOf(move)} named={false} /></span>
       ))}
     </div>
   );

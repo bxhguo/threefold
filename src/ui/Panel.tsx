@@ -1,7 +1,7 @@
 import type { Color } from "chess.js";
 import { type MouseEvent, useEffect, useMemo, useRef } from "react";
 import { adjustForRating } from "../analysis/accuracy.ts";
-import { type GameReview, isError, type MoveReview } from "../analysis/analyze.ts";
+import { type GameReview, isError, isTurningPoint, type MoveReview } from "../analysis/analyze.ts";
 import type { Game } from "../analysis/game.ts";
 import { REASONS } from "../analysis/constants.ts";
 import { turnedGame } from "../analysis/labels.ts";
@@ -23,29 +23,41 @@ interface Shared {
   go: (ply: number) => void;
 }
 
-/** @param errors the positions right after each mistake worth marking */
-export function Graph({ game, review, ply, go, errors }: Shared & { errors: number[] }) {
+export function Graph({ game, review, ply, go }: Shared) {
   const total = game.moves.length;
   const jump = (event: MouseEvent<HTMLDivElement>) => {
+    const flag = (event.target as Element).closest<HTMLElement>("[data-ply]");
     const box = event.currentTarget.getBoundingClientRect();
-    go(Math.round(((event.clientX - box.left) / box.width) * total));
+    go(flag ? Number(flag.dataset.ply) : Math.round(((event.clientX - box.left) / box.width) * total));
   };
   const points = (review?.whiteWin ?? [50, 50]).map((white, i, all) => `${(i / (all.length - 1)) * 1000} ${100 - white}`);
   return (
-    <div className="graph" onClick={jump} title="Click to jump to a move">
-      <svg className="area" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
-        <path className="white" d={`M0 100L${points.join("L")}L1000 100z`} />
-        <path d="M0 50H1000" className="even" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
-      </svg>
-      <span className="cap b">Black<span> winning</span></span>
-      <span className="cap w">White<span> winning</span></span>
-      <i className="cur" style={{ left: `${(ply / total) * 100}%` }} />
-      {review &&
-        errors.map((p) => (
-          <span key={p} className="dot" style={{ left: `min(${(p / total) * 100}%, 100% - 10px)`, top: `${Math.min(88, Math.max(12, 100 - review.whiteWin[p]!))}%` }}>
-            <Mark id={markOf(review.moves[p - 1]!)} />
-          </span>
-        ))}
+    <div className="graph" title="Who is winning. Click to jump to a move">
+      <span className="cap b">Black</span>
+      <span className="cap w">White</span>
+      <div className="plot" onClick={jump}>
+        <svg className="area" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+          <path className="white" d={`M0 100L${points.join("L")}L1000 100z`} />
+          <path d="M0 50H1000" className="even" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
+        </svg>
+        <i className="cur" style={{ left: `${(ply / total) * 100}%` }} />
+        {review?.moves.filter(isTurningPoint).map((move) => {
+          const p = move.ply + 1;
+          const number = moveNumber(move.ply, game.first);
+          return (
+            <span
+              key={p}
+              className={p === ply ? "dot now" : "dot"}
+              data-ply={p}
+              title={`${number}${number.endsWith("...") ? "" : " "}${move.san} ${verdict[markOf(move)]}`}
+              // White's sit below the line and Black's above it, so a slip and its punishment don't cover each other.
+              style={{ left: `min(${(p / total) * 100}%, 100% - 10px)`, top: `clamp(10px, ${100 - review.whiteWin[p]!}% ${move.color === "w" ? "+" : "-"} 8px, 100% - 10px)` }}
+            >
+              <Mark id={markOf(move)} />
+            </span>
+          );
+        })}
+      </div>
     </div>
   );
 }

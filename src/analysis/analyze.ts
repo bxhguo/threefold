@@ -42,6 +42,9 @@ export interface GameReview {
 
 export const isError = (move: Pick<MoveReview, "grade">) => move.grade === "mistake" || move.grade === "blunder";
 
+/** The moves a graph flags, whoever played them: Brilliant, Great, Miss, Mistake and Blunder. */
+export const isTurningPoint = (move: Pick<MoveReview, "grade" | "label">) => isError(move) || move.label === "brilliant" || move.label === "great";
+
 /** Where a move was played, with the moves that led there. */
 export const positionBefore = (game: Game, ply: number): Position => ({ startFen: game.startFen, moves: game.moves.slice(0, ply).map(uci) });
 
